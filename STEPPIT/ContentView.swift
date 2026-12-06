@@ -408,23 +408,30 @@ struct HistoryView: View {
                 .tracking(0.8)
                 .foregroundStyle(SteppitTheme.mutedText)
 
-            HStack(alignment: .bottom, spacing: 5) {
-                ForEach(healthStore.history) { day in
-                    VStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(day.steps >= Double(dailyStepGoal.wrappedValue)
-                                  ? AnyShapeStyle(SteppitTheme.warmGradient)
-                                  : AnyShapeStyle(SteppitTheme.amber.opacity(0.32)))
-                            .frame(width: 7, height: max(4, CGFloat(day.steps / maximum) * 76))
-                        Text(day.date.formatted(.dateTime.day()))
-                            .font(.system(size: 8, weight: .medium))
-                            .foregroundStyle(SteppitTheme.mutedText)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .bottom, spacing: 6) {
+                    ForEach(healthStore.history) { day in
+                        VStack(spacing: 6) {
+                            RoundedRectangle(cornerRadius: 3)
+                                .fill(day.steps >= Double(dailyStepGoal.wrappedValue)
+                                      ? AnyShapeStyle(SteppitTheme.warmGradient)
+                                      : AnyShapeStyle(SteppitTheme.amber.opacity(0.32)))
+                                .frame(width: 7, height: max(4, CGFloat(day.steps / maximum) * 76))
+                            Text(day.date.formatted(.dateTime.day()))
+                                .font(.system(size: 8, weight: .medium))
+                                .foregroundStyle(SteppitTheme.mutedText)
+                        }
+                        .frame(width: 10)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(day.date.formatted(date: .abbreviated, time: .omitted)), \(Int(day.steps)) steg")
                     }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(day.date.formatted(date: .abbreviated, time: .omitted)), \(Int(day.steps)) steg")
                 }
+                .frame(height: 100, alignment: .bottom)
             }
+
+            Text("0 steg betyder inga steg registrerade i Apple Hälsa den dagen.")
+                .font(.system(size: 10, weight: .regular))
+                .foregroundStyle(SteppitTheme.mutedText)
             HStack(spacing: 12) {
                 Label("Mål uppnått", systemImage: "circle.fill")
                     .foregroundStyle(SteppitTheme.amber)
