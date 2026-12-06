@@ -105,11 +105,11 @@ struct ContentView: View {
                         .minimumScaleFactor(0.65)
                         .lineLimit(1)
                         .foregroundStyle(.white)
-                    Text("AV \\(dailyStepGoal.wrappedValue.formatted()) STEG")
+                    Text("AV \(dailyStepGoal.wrappedValue.formatted()) STEG")
                         .font(.system(size: 11, weight: .semibold, design: .rounded))
                         .tracking(1.2)
                         .foregroundStyle(SteppitTheme.mutedText)
-                    Text("\\(Int(progress * 100)) %")
+                    Text("\(Int(progress * 100)) %")
                         .font(.system(size: 14, weight: .bold, design: .rounded))
                         .foregroundStyle(SteppitTheme.amber)
                         .padding(.horizontal, 13)
@@ -147,12 +147,12 @@ struct ContentView: View {
                 Text("Jämfört med igår")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
-                Text("\\(Int(abs(yesterdayDifference)).formatted()) steg \\(isAhead ? "fler" : "färre") hittills")
+                Text("\(Int(abs(yesterdayDifference)).formatted()) steg \(isAhead ? "fler" : "färre") hittills")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(SteppitTheme.mutedText)
             }
             Spacer()
-            Text(healthStore.yesterdaySteps > 0 ? "\\(Int((yesterdayDifference / healthStore.yesterdaySteps) * 100).rounded()) %" : "—")
+            Text(healthStore.yesterdaySteps > 0 ? "\(Int((yesterdayDifference / healthStore.yesterdaySteps) * 100).rounded()) %" : "—")
                 .font(.system(size: 17, weight: .bold, design: .rounded))
                 .foregroundStyle(isAhead ? SteppitTheme.amber : .white)
         }
@@ -165,8 +165,8 @@ struct ContentView: View {
     private var metricsRow: some View {
         HStack(spacing: 10) {
             MetricTile(title: "DISTANS", value: String(format: "%.1f", healthStore.todayDistanceMeters / 1_000), unit: "km", symbol: "location")
-            MetricTile(title: "KALORIER", value: "\\(Int(healthStore.todayActiveEnergy.rounded()))", unit: "kcal", symbol: "flame")
-            MetricTile(title: "AKTIV TID", value: "\\(Int(healthStore.todayExerciseMinutes.rounded()))", unit: "min", symbol: "clock")
+            MetricTile(title: "KALORIER", value: "\(Int(healthStore.todayActiveEnergy.rounded()))", unit: "kcal", symbol: "flame")
+            MetricTile(title: "AKTIV TID", value: "\(Int(healthStore.todayExerciseMinutes.rounded()))", unit: "min", symbol: "clock")
         }
     }
 
@@ -175,7 +175,7 @@ struct ContentView: View {
             HStack {
                 Text("Senaste 7 dagarna").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
                 Spacer()
-                Text("\\(Int(healthStore.week.reduce(0) { $0 + $1.steps }).formatted()) steg")
+                Text("\(Int(healthStore.week.reduce(0) { $0 + $1.steps }).formatted()) steg")
                     .font(.system(size: 12, weight: .medium)).foregroundStyle(SteppitTheme.amber)
             }
             if healthStore.week.isEmpty {
@@ -193,7 +193,7 @@ struct ContentView: View {
                         }
                         .frame(maxWidth: .infinity)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\\(day.date.formatted(date: .abbreviated, time: .omitted)), \\(Int(day.steps)) steg")
+                        .accessibilityLabel("\(day.date.formatted(date: .abbreviated, time: .omitted)), \(Int(day.steps)) steg")
                     }
                 }
             }
