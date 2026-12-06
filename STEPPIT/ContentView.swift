@@ -64,6 +64,9 @@ struct ContentView: View {
                     header
                     healthStatusRow
                     progressCard
+                    if healthStore.lastUpdated != nil && healthStore.todaySteps == 0 {
+                        noStepDataNotice
+                    }
                     dailyPaceCard
                     yesterdayComparison
                     metricsRow
@@ -207,6 +210,24 @@ struct ContentView: View {
                 .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 30))
                 .overlay { RoundedRectangle(cornerRadius: 30).stroke(.white.opacity(0.07), lineWidth: 1) }
         }
+    }
+
+    
+    private var noStepDataNotice: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Label("Inga steg registrerade ännu", systemImage: "info.circle")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(SteppitTheme.amber)
+            Text("Om du förväntar dig stegräkning kan du kontrollera att STEPPIT har tillgång till Steg i Inställningar > Hälsa. Apple visar inte för appen om läsbehörigheten har nekats, så noll värden betyder inte säkert att du varit inaktiv.")
+                .font(.system(size: 11))
+                .foregroundStyle(SteppitTheme.mutedText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay { RoundedRectangle(cornerRadius: 16).stroke(SteppitTheme.hairline, lineWidth: 1) }
+        .accessibilityElement(children: .combine)
     }
 
     private var dailyPaceCard: some View {
