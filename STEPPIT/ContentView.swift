@@ -281,6 +281,26 @@ struct HistoryView: View {
         healthStore.history.max { $0.steps < $1.steps }
     }
 
+    private var periodTotalSteps: Int {
+        Int(healthStore.history.reduce(0) { $0 + $1.steps }.rounded())
+    }
+
+    private var recordedDays: Int {
+        healthStore.history.filter { $0.steps > 0 }.count
+    }
+
+    private var halfPeriodComparison: (first: Double, second: Double, difference: Double, percent: Int)? {
+        guard healthStore.history.count == 30 else { return nil }
+        let firstHalf = healthStore.history.prefix(15)
+        let secondHalf = healthStore.history.suffix(15)
+        let firstAverage = firstHalf.reduce(0) { $0 + $1.steps } / 15
+        let secondAverage = secondHalf.reduce(0) { $0 + $1.steps } / 15
+        let difference = secondAverage - firstAverage
+        let percent = firstAverage > 0 ? Int((difference / firstAverage * 100).rounded()) : 0
+        return (firstAverage, secondAverage, difference, percent)
+    }
+
+
     private var goalDays: Int {
         healthStore.history.filter { $0.steps >= Double(dailyStepGoal.wrappedValue) }.count
     }
@@ -355,6 +375,12 @@ struct HistoryView: View {
                             HistoryStatTile(title: "SNITT / DAG", value: averageSteps.formatted(), symbol: "chart.line.uptrend.xyaxis")
                             HistoryStatTile(title: "MÅLDAGAR", value: "\(goalDays) av \(healthStore.history.count)", symbol: "target")
                             HistoryStatTile(title: "MÅLUPPFYLLELSE", value: "\(goalRate) %", symbol: "percent")
+                        }
+
+                        periodSummaryCard
+
+                        if let halfComparison = halfPeriodComparison {
+                            halfPeriodComparisonCard(halfComparison)
                         }
 
                         if let comparison = weekComparison {
@@ -447,6 +473,100 @@ struct HistoryView: View {
                 }
             }
         }
+    }
+
+    private var periodSummaryCard: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            Text("PERIODENS AKTIVITET")
+                .font(.system(size: 11, weight: .bold))
+                .tracking(0.8)
+                .foregroundStyle(SteppitTheme.mutedText)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(periodTotalSteps.formatted())
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                Text("steg totalt")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(SteppitTheme.mutedText)
+            }
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(recordedDays) av 30")
+                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .foregroundStyle(SteppitTheme.amber)
+                    Text("dagar med registrerade steg")
+                        .font(.system(size: 10))
+                        .foregroundStyle(SteppitTheme.mutedText)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(averageSteps.formatted())
+                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white)
+                    Text("steg per kalenderdag")
+                        .font(.system(size: 10))
+                        .foregroundStyle(SteppitTheme.mutedText)
+                }
+            }
+        }
+        .padding(17)
+        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 20))
+        .overlay { RoundedRectangle(cornerRadius: 20).stroke(SteppitTheme.hairline, lineWidth: 1) }
+    }
+
+    private func halfPeriodComparisonCard(_ comparison: (first: Double, second: Double, difference: Double, percent: Int)) -> some View {
+        let improved = comparison.difference >= 0
+        let percentText = (comparison.percent > 0 ? "+" : "") + "\(comparison.percent) %"
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("FÖRSTA HALVAN MOT ANDRA HALVAN")
+                .font(.system(size: 11, weight: .bold))
+                .tracking(0.7)
+                .foregroundStyle(SteppitTheme.mutedText)
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Dag 1–15")
+                        .font(.system(size: 10))
+                        .foregroundStyle(SteppitTheme.mutedText)
+                    Text(Int(comparison.first.rounded()).formatted())
+                        .font(.system(size: 19, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                    Text("steg/dag")
+                        .font(.system(size: 10))
+                        .foregroundStyle(SteppitTheme.mutedText)
+                }
+                Spacer()
+                Image(systemName: improved ? "arrow.right" : "arrow.left")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(SteppitTheme.amber)
+                Spacer()
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("Dag 16–30")
+                        .font(.system(size: 10))
+                        .foregroundStyle(SteppitTheme.mutedText)
+                    Text(Int(comparison.second.rounded()).formatted())
+                        .font(.system(size: 19, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                    Text("steg/dag")
+                        .font(.system(size: 10))
+                        .foregroundStyle(SteppitTheme.mutedText)
+                }
+            }
+            HStack {
+                Text(improved ? "Ökning" : "Minskning")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(SteppitTheme.mutedText)
+                Spacer()
+                Text(percentText)
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(improved ? SteppitTheme.amber : .white)
+            }
+            Text("Jämförelsen visar genomsnittliga steg per dag i respektive 15-dagarsperiod.")
+                .font(.system(size: 10))
+                .foregroundStyle(SteppitTheme.mutedText)
+        }
+        .padding(17)
+        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 20))
+        .overlay { RoundedRectangle(cornerRadius: 20).stroke(SteppitTheme.hairline, lineWidth: 1) }
     }
 
     private func rollingTrendCard(_ trend: (recentAverage: Double, previousAverage: Double, difference: Double, percent: Int)) -> some View {
