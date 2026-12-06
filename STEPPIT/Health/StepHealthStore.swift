@@ -16,6 +16,7 @@ final class StepHealthStore: ObservableObject {
     @Published private(set) var todayActiveEnergy: Double = 0
     @Published private(set) var todayExerciseMinutes: Double = 0
     @Published private(set) var week: [DailyStepTotal] = []
+    @Published private(set) var history: [DailyStepTotal] = []
     @Published private(set) var isAvailable = HKHealthStore.isHealthDataAvailable()
     @Published private(set) var authorizationRequested = false
     @Published private(set) var isLoading = false
@@ -68,7 +69,8 @@ final class StepHealthStore: ObservableObject {
             todayDistanceMeters = try await distanceValue
             todayActiveEnergy = try await energyValue
             todayExerciseMinutes = try await exerciseValue
-            week = try await fetchWeek(endingAt: now)
+            history = try await fetchDailyTotals(days: 30, endingAt: now)
+            week = Array(history.suffix(7))
             lastUpdated = Date()
             errorMessage = nil
         } catch {
@@ -89,11 +91,13 @@ final class StepHealthStore: ObservableObject {
         }
     }
 
-    private func fetchWeek(endingAt date: Date) async throws -> [DailyStepTotal] {
+    private func fetchDailyTotals(days: Int, endingAt date: Date) async throws -> [DailyStepTotal] {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: date)
-        let start = calendar.date(byAdding: .day, value: -6, to: today)!
-        let end = calendar.date(byAdding: .day, value: 1, to: today)!
+        guard let start = calendar.date(byAdding: .day, value: -(days - 1), to: today),
+              let end = calendar.date(byAdding: .day, value: 1, to: today) else {
+            return []
+        }
 
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[DailyStepTotal], Error>) in
             let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
