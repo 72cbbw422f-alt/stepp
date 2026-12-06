@@ -290,6 +290,20 @@ struct HistoryView: View {
         return Int((Double(goalDays) / Double(healthStore.history.count) * 100).rounded())
     }
 
+    private var rollingTrend: (recentAverage: Double, previousAverage: Double, difference: Double, percent: Int)? {
+        guard healthStore.history.count >= 14 else { return nil }
+        let recent = Array(healthStore.history.suffix(7))
+        let previous = Array(healthStore.history.suffix(14).prefix(7))
+        guard recent.count == 7, previous.count == 7 else { return nil }
+        let recentAverage = recent.reduce(0) { $0 + $1.steps } / 7
+        let previousAverage = previous.reduce(0) { $0 + $1.steps } / 7
+        let difference = recentAverage - previousAverage
+        let percent = previousAverage > 0
+            ? Int(((difference / previousAverage) * 100).rounded())
+            : 0
+        return (recentAverage, previousAverage, difference, percent)
+    }
+
     private var weekComparison: (current: Double, previous: Double, elapsedDays: Int)? {
         let calendar = Calendar.current
         let now = Date()
@@ -331,6 +345,10 @@ struct HistoryView: View {
 
                         if let comparison = weekComparison {
                             weekComparisonCard(comparison)
+                        }
+
+                        if let trend = rollingTrend {
+                            rollingTrendCard(trend)
                         }
 
                         historyChart
@@ -398,6 +416,65 @@ struct HistoryView: View {
                 }
             }
         }
+    }
+
+    private func rollingTrendCard(_ trend: (recentAverage: Double, previousAverage: Double, difference: Double, percent: Int)) -> some View {
+        let improving = trend.difference >= 0
+        let changeText = Int(abs(trend.difference)).formatted() + " steg/dag"
+        let percentText = (trend.percent > 0 ? "+" : "") + "\(trend.percent) %"
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("UTVECKLING")
+                    .font(.system(size: 11, weight: .bold))
+                    .tracking(0.8)
+                    .foregroundStyle(SteppitTheme.mutedText)
+                Spacer()
+                Label(improving ? "Uppåt" : "Nedåt", systemImage: improving ? "arrow.up.right" : "arrow.down.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(improving ? SteppitTheme.amber : SteppitTheme.mutedText)
+            }
+            Text("Senaste 7 dagarna jämfört med de 7 föregående")
+                .font(.system(size: 12))
+                .foregroundStyle(SteppitTheme.mutedText)
+            HStack(alignment: .firstTextBaseline) {
+                Text(Int(trend.recentAverage.rounded()).formatted())
+                    .font(.system(size: 25, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                Text("steg/dag")
+                    .font(.system(size: 11))
+                    .foregroundStyle(SteppitTheme.mutedText)
+                Spacer()
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text(percentText)
+                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                        .foregroundStyle(improving ? SteppitTheme.amber : .white)
+                    Text(changeText)
+                        .font(.system(size: 10))
+                        .foregroundStyle(SteppitTheme.mutedText)
+                }
+            }
+            HStack(spacing: 8) {
+                Text("Föregående")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(SteppitTheme.mutedText)
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.07))
+                        Capsule()
+                            .fill(SteppitTheme.warmGradient)
+                            .frame(width: geometry.size.width * min(trend.recentAverage / max(trend.previousAverage, trend.recentAverage, 1), 1))
+                    }
+                }
+                .frame(height: 7)
+                Text(Int(trend.previousAverage.rounded()).formatted())
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white)
+            }
+        }
+        .padding(16)
+        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay { RoundedRectangle(cornerRadius: 18).stroke(SteppitTheme.hairline, lineWidth: 1) }
     }
 
     private var historyChart: some View {
