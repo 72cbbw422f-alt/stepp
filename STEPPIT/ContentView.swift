@@ -723,8 +723,10 @@ struct HistoryView: View {
     }
 
     private func halfPeriodComparisonCard(_ comparison: (first: Double, second: Double, difference: Double, percent: Int)) -> some View {
-        let improved = comparison.difference >= 0
-        let percentText = (comparison.percent > 0 ? "+" : "") + "\(comparison.percent) %"
+        let improved = comparison.difference > 0
+        let percentText = comparison.first > 0
+            ? (comparison.percent > 0 ? "+" : "") + "\(comparison.percent) %"
+            : "Nytt underlag"
         return VStack(alignment: .leading, spacing: 12) {
             Text("FÖRSTA HALVAN MOT ANDRA HALVAN")
                 .font(.system(size: 11, weight: .bold))
@@ -778,9 +780,11 @@ struct HistoryView: View {
     }
 
     private func rollingTrendCard(_ trend: (recentAverage: Double, previousAverage: Double, difference: Double, percent: Int)) -> some View {
-        let improving = trend.difference >= 0
+        let improving = trend.difference > 0
         let changeText = Int(abs(trend.difference)).formatted() + " steg/dag"
-        let percentText = (trend.percent > 0 ? "+" : "") + "\(trend.percent) %"
+        let percentText = trend.previousAverage > 0
+            ? (trend.percent > 0 ? "+" : "") + "\(trend.percent) %"
+            : "Nytt underlag"
 
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -789,7 +793,7 @@ struct HistoryView: View {
                     .tracking(0.8)
                     .foregroundStyle(SteppitTheme.mutedText)
                 Spacer()
-                Label(improving ? "Uppåt" : "Nedåt", systemImage: improving ? "arrow.up.right" : "arrow.down.right")
+                Label(trend.difference == 0 ? "Oförändrat" : (improving ? "Uppåt" : "Nedåt"), systemImage: trend.difference == 0 ? "equal" : (improving ? "arrow.up.right" : "arrow.down.right"))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(improving ? SteppitTheme.amber : SteppitTheme.mutedText)
             }
