@@ -2,13 +2,17 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var healthStore: StepHealthStore
-    @Environment(\.dailyStepGoal) private var dailyStepGoal
+    @Environment(\\.dailyStepGoal) private var dailyStepGoal
     @State private var selectedTab = 0
     @State private var showingGoalEditor = false
 
     private var progress: Double {
         guard dailyStepGoal.wrappedValue > 0 else { return 0 }
         return min(healthStore.todaySteps / Double(dailyStepGoal.wrappedValue), 1)
+    }
+
+    private var yesterdayDifference: Double {
+        healthStore.todaySteps - healthStore.yesterdaySteps
     }
 
     var body: some View {
@@ -34,6 +38,7 @@ struct ContentView: View {
                 VStack(spacing: 20) {
                     header
                     progressCard
+                    yesterdayComparison
                     metricsRow
                     weekPreview
                     if let message = healthStore.errorMessage {
@@ -100,11 +105,11 @@ struct ContentView: View {
                         .minimumScaleFactor(0.65)
                         .lineLimit(1)
                         .foregroundStyle(.white)
-                    Text("AV \(dailyStepGoal.wrappedValue.formatted()) STEG")
+                    Text("AV \\(dailyStepGoal.wrappedValue.formatted()) STEG")
                         .font(.system(size: 11, weight: .semibold, design: .rounded))
                         .tracking(1.2)
                         .foregroundStyle(SteppitTheme.mutedText)
-                    Text("\(Int(progress * 100)) %")
+                    Text("\\(Int(progress * 100)) %")
                         .font(.system(size: 14, weight: .bold, design: .rounded))
                         .foregroundStyle(SteppitTheme.amber)
                         .padding(.horizontal, 13)
@@ -132,11 +137,36 @@ struct ContentView: View {
         }
     }
 
+    private var yesterdayComparison: some View {
+        let isAhead = yesterdayDifference >= 0
+        return HStack(spacing: 13) {
+            Image(systemName: isAhead ? "arrow.up.right.circle.fill" : "arrow.down.right.circle.fill")
+                .font(.system(size: 25))
+                .foregroundStyle(isAhead ? SteppitTheme.amber : SteppitTheme.mutedText)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Jämfört med igår")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                Text("\\(Int(abs(yesterdayDifference)).formatted()) steg \\(isAhead ? "fler" : "färre") hittills")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(SteppitTheme.mutedText)
+            }
+            Spacer()
+            Text(healthStore.yesterdaySteps > 0 ? "\\(Int((yesterdayDifference / healthStore.yesterdaySteps) * 100).rounded()) %" : "—")
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .foregroundStyle(isAhead ? SteppitTheme.amber : .white)
+        }
+        .padding(16)
+        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 19))
+        .overlay { RoundedRectangle(cornerRadius: 19).stroke(SteppitTheme.hairline, lineWidth: 1) }
+        .accessibilityElement(children: .combine)
+    }
+
     private var metricsRow: some View {
         HStack(spacing: 10) {
             MetricTile(title: "DISTANS", value: String(format: "%.1f", healthStore.todayDistanceMeters / 1_000), unit: "km", symbol: "location")
-            MetricTile(title: "KALORIER", value: "\(Int(healthStore.todayActiveEnergy.rounded()))", unit: "kcal", symbol: "flame")
-            MetricTile(title: "AKTIV TID", value: "\(Int(healthStore.todayExerciseMinutes.rounded()))", unit: "min", symbol: "clock")
+            MetricTile(title: "KALORIER", value: "\\(Int(healthStore.todayActiveEnergy.rounded()))", unit: "kcal", symbol: "flame")
+            MetricTile(title: "AKTIV TID", value: "\\(Int(healthStore.todayExerciseMinutes.rounded()))", unit: "min", symbol: "clock")
         }
     }
 
@@ -145,13 +175,13 @@ struct ContentView: View {
             HStack {
                 Text("Senaste 7 dagarna").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
                 Spacer()
-                Text("\(Int(healthStore.week.reduce(0) { $0 + $1.steps }).formatted()) steg")
+                Text("\\(Int(healthStore.week.reduce(0) { $0 + $1.steps }).formatted()) steg")
                     .font(.system(size: 12, weight: .medium)).foregroundStyle(SteppitTheme.amber)
             }
             if healthStore.week.isEmpty {
                 ProgressView().tint(SteppitTheme.amber).frame(maxWidth: .infinity).padding(.vertical, 24)
             } else {
-                let maximum = max(healthStore.week.map(\.steps).max() ?? 1, 1)
+                let maximum = max(healthStore.week.map(\\.steps).max() ?? 1, 1)
                 HStack(alignment: .bottom, spacing: 10) {
                     ForEach(healthStore.week) { day in
                         VStack(spacing: 8) {
@@ -163,7 +193,7 @@ struct ContentView: View {
                         }
                         .frame(maxWidth: .infinity)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(day.date.formatted(date: .abbreviated, time: .omitted)), \(Int(day.steps)) steg")
+                        .accessibilityLabel("\\(day.date.formatted(date: .abbreviated, time: .omitted)), \\(Int(day.steps)) steg")
                     }
                 }
             }
@@ -195,8 +225,8 @@ private struct MetricTile: View {
 }
 
 struct GoalEditorView: View {
-    @Environment(\.dailyStepGoal) private var dailyStepGoal
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\\.dailyStepGoal) private var dailyStepGoal
+    @Environment(\\.dismiss) private var dismiss
     @State private var draftGoal = 10_000
 
     var body: some View {
