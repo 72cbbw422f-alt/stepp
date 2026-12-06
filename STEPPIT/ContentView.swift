@@ -15,6 +15,20 @@ struct ContentView: View {
         healthStore.todaySteps - healthStore.yesterdaySteps
     }
 
+    private var stepsRemaining: Int {
+        max(0, dailyStepGoal.wrappedValue - Int(healthStore.todaySteps.rounded()))
+    }
+
+    private var projectedDailySteps: Int? {
+        let calendar = Calendar.current
+        let now = Date()
+        guard let interval = calendar.dateInterval(of: .day, for: now) else { return nil }
+        let elapsed = now.timeIntervalSince(interval.start)
+        let duration = interval.duration
+        guard elapsed >= 15 * 60, duration > 0 else { return nil }
+        return Int((healthStore.todaySteps / elapsed * duration).rounded())
+    }
+
     var body: some View {
         TabView(selection: $selectedTab) {
             dashboard.tag(0).tabItem { Label("Idag", systemImage: "figure.walk") }
@@ -39,6 +53,7 @@ struct ContentView: View {
                     header
                     healthStatusRow
                     progressCard
+                    dailyPaceCard
                     yesterdayComparison
                     metricsRow
                     weekPreview
@@ -177,6 +192,38 @@ struct ContentView: View {
                 .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 30))
                 .overlay { RoundedRectangle(cornerRadius: 30).stroke(.white.opacity(0.07), lineWidth: 1) }
         }
+    }
+
+    private var dailyPaceCard: some View {
+        let reached = stepsRemaining == 0
+        return HStack(spacing: 13) {
+            Image(systemName: reached ? "checkmark.seal.fill" : "figure.walk.motion")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(SteppitTheme.amber)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(reached ? "Dagsmålet är uppnått" : "\(stepsRemaining.formatted()) steg kvar till målet")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                if let projected = projectedDailySteps, !reached {
+                    Text("Med nuvarande takt: cirka \(projected.formatted()) steg idag")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(SteppitTheme.mutedText)
+                } else if reached {
+                    Text("Du har nått ditt personliga stegmål.")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(SteppitTheme.mutedText)
+                } else {
+                    Text("Fortsätt i din egen takt.")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(SteppitTheme.mutedText)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(15)
+        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay { RoundedRectangle(cornerRadius: 18).stroke(SteppitTheme.hairline, lineWidth: 1) }
+        .accessibilityElement(children: .combine)
     }
 
     private var yesterdayComparison: some View {
