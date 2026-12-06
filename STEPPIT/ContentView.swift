@@ -290,6 +290,20 @@ struct HistoryView: View {
         return Int((Double(goalDays) / Double(healthStore.history.count) * 100).rounded())
     }
 
+    private var longestGoalStreak: Int {
+        var longest = 0
+        var current = 0
+        for day in healthStore.history {
+            if day.steps >= Double(dailyStepGoal.wrappedValue) {
+                current += 1
+                longest = max(longest, current)
+            } else {
+                current = 0
+            }
+        }
+        return longest
+    }
+
     private var rollingTrend: (recentAverage: Double, previousAverage: Double, difference: Double, percent: Int)? {
         guard healthStore.history.count >= 14 else { return nil }
         let recent = Array(healthStore.history.suffix(7))
@@ -352,6 +366,23 @@ struct HistoryView: View {
                         }
 
                         historyChart
+
+                        HStack(spacing: 12) {
+                            Image(systemName: "flame.fill")
+                                .font(.system(size: 21))
+                                .foregroundStyle(SteppitTheme.amber)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Längsta målsviten")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(SteppitTheme.mutedText)
+                                Text("\(longestGoalStreak) dagar i rad")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(.white)
+                            }
+                            Spacer()
+                        }
+                        .padding(16)
+                        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 18))
 
                         if let bestDay {
                             HStack(spacing: 12) {
