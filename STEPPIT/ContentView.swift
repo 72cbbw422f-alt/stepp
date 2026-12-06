@@ -475,8 +475,9 @@ struct HistoryView: View {
     }
 
     private var bestDay: DailyStepTotal? {
-        // A zero-only period has no meaningful "best day".
-        healthStore.history
+        // Exclude today's incomplete total so it cannot appear as the period's
+        // best day before the day has finished.
+        completedHistory
             .filter { $0.steps > 0 }
             .max { $0.steps < $1.steps }
     }
@@ -494,7 +495,9 @@ struct HistoryView: View {
         let symbols = calendar.veryShortStandaloneWeekdaySymbols
         let mondayFirstWeekdays = [2, 3, 4, 5, 6, 7, 1]
         return mondayFirstWeekdays.map { weekday in
-            let values = healthStore.history.filter {
+            // Compare completed days only; today's partial count would
+            // otherwise make its weekday average artificially low.
+            let values = completedHistory.filter {
                 calendar.component(.weekday, from: $0.date) == weekday
             }
             let average = values.isEmpty ? 0 : values.reduce(0) { $0 + $1.steps } / Double(values.count)
