@@ -446,9 +446,12 @@ struct HistoryView: View {
     }
 
     private var rollingTrend: (recentAverage: Double, previousAverage: Double, difference: Double, percent: Int)? {
-        guard healthStore.history.count >= 14 else { return nil }
-        let recent = Array(healthStore.history.suffix(7))
-        let previous = Array(healthStore.history.suffix(14).prefix(7))
+        // Exclude today because its step count is still partial. Compare two
+        // complete seven-day periods to avoid a misleading downward trend.
+        guard healthStore.history.count >= 15 else { return nil }
+        let completedDays = Array(healthStore.history.dropLast())
+        let recent = Array(completedDays.suffix(7))
+        let previous = Array(completedDays.suffix(14).prefix(7))
         guard recent.count == 7, previous.count == 7 else { return nil }
         let recentAverage = recent.reduce(0) { $0 + $1.steps } / 7
         let previousAverage = previous.reduce(0) { $0 + $1.steps } / 7
@@ -749,7 +752,7 @@ struct HistoryView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(improving ? SteppitTheme.amber : SteppitTheme.mutedText)
             }
-            Text("Senaste 7 dagarna jämfört med de 7 föregående")
+            Text("Senaste 7 hela dagarna jämfört med de 7 föregående")
                 .font(.system(size: 12))
                 .foregroundStyle(SteppitTheme.mutedText)
             HStack(alignment: .firstTextBaseline) {
