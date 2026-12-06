@@ -34,8 +34,6 @@ final class StepHealthStore: ObservableObject {
             errorMessage = "Apple Hälsa är inte tillgängligt på den här enheten."
             return
         }
-        isLoading = true
-        defer { isLoading = false }
         do {
             try await healthStore.requestAuthorization(toShare: [], read: [steps, distance, energy, exercise])
             authorizationRequested = true
@@ -46,7 +44,7 @@ final class StepHealthStore: ObservableObject {
     }
 
     func refreshAll() async {
-        guard isAvailable else { return }
+        guard isAvailable, !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
 
