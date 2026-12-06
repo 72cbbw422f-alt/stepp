@@ -745,7 +745,7 @@ struct HistoryView: View {
                         .foregroundStyle(SteppitTheme.mutedText)
                 }
                 Spacer()
-                Image(systemName: improved ? "arrow.right" : "arrow.left")
+                Image(systemName: comparison.difference == 0 ? "equal" : (improved ? "arrow.right" : "arrow.left"))
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(SteppitTheme.amber)
                 Spacer()
@@ -762,7 +762,7 @@ struct HistoryView: View {
                 }
             }
             HStack {
-                Text(improved ? "Ökning" : "Minskning")
+                Text(comparison.difference == 0 ? "Oförändrat" : (improved ? "Ökning" : "Minskning"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(SteppitTheme.mutedText)
                 Spacer()
