@@ -177,6 +177,10 @@ struct ContentView: View {
                 .padding(28)
             }
             .frame(height: 270)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Dagens stegräkning")
+            .accessibilityValue("\(Int(healthStore.todaySteps.rounded()).formatted()) av \(dailyStepGoal.wrappedValue.formatted()) steg, \(Int(progress * 100)) procent av målet")
+            .accessibilityHint("Visar dagens steg i förhållande till ditt dagliga stegmål.")
             .padding(.vertical, 8)
             Text(healthStore.todaySteps >= Double(dailyStepGoal.wrappedValue)
                  ? "Dagens mål uppnått. Snyggt jobbat!"
@@ -321,6 +325,9 @@ private struct MetricTile: View {
         .padding(13)
         .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 20))
         .overlay { RoundedRectangle(cornerRadius: 20).stroke(SteppitTheme.hairline, lineWidth: 1) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue("\(value) \(unit)")
     }
 }
 
@@ -903,5 +910,8 @@ private struct HistoryStatTile: View {
         .padding(15)
         .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 18))
         .overlay { RoundedRectangle(cornerRadius: 18).stroke(SteppitTheme.hairline, lineWidth: 1) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
     }
 }
