@@ -263,20 +263,29 @@ struct ContentView: View {
     }
 
     private var yesterdayComparison: some View {
-        let isAhead = yesterdayDifference >= 0
-        let absoluteDifference = Int(abs(yesterdayDifference)).formatted()
-        let directionWord = isAhead ? "fler" : "färre"
-        let differenceText = absoluteDifference + " steg " + directionWord + " hittills"
+        let difference = yesterdayDifference
+        let isAhead = difference > 0
+        let isBehind = difference < 0
+        let differenceText: String
+        if difference == 0 {
+            differenceText = "Samma antal steg hittills"
+        } else {
+            let directionWord = isAhead ? "fler" : "färre"
+            differenceText = Int(abs(difference)).formatted() + " steg " + directionWord + " hittills"
+        }
+
         let percentageText: String
         if healthStore.yesterdaySteps > 0 {
-            let percentage = Int(((yesterdayDifference / healthStore.yesterdaySteps) * 100).rounded())
-            percentageText = String(percentage) + " %"
+            let percentage = Int(((difference / healthStore.yesterdaySteps) * 100).rounded())
+            percentageText = (percentage > 0 ? "+" : "") + String(percentage) + " %"
+        } else if healthStore.todaySteps > 0 {
+            percentageText = "Nytt underlag"
         } else {
             percentageText = "—"
         }
 
         return HStack(spacing: 13) {
-            Image(systemName: isAhead ? "arrow.up.right.circle.fill" : "arrow.down.right.circle.fill")
+            Image(systemName: difference == 0 ? "equal.circle.fill" : (isAhead ? "arrow.up.right.circle.fill" : "arrow.down.right.circle.fill"))
                 .font(.system(size: 25))
                 .foregroundStyle(isAhead ? SteppitTheme.amber : SteppitTheme.mutedText)
             VStack(alignment: .leading, spacing: 4) {
@@ -289,8 +298,10 @@ struct ContentView: View {
             }
             Spacer()
             Text(percentageText)
-                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .font(.system(size: 14, weight: .bold, design: .rounded))
                 .foregroundStyle(isAhead ? SteppitTheme.amber : .white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
         }
         .padding(16)
         .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 19))
