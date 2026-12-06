@@ -272,30 +272,30 @@ struct HistoryView: View {
     @Environment(\.dailyStepGoal) private var dailyStepGoal
 
     private var averageSteps: Int {
-        guard !healthStore.week.isEmpty else { return 0 }
-        return Int((healthStore.week.reduce(0) { $0 + $1.steps } / Double(healthStore.week.count)).rounded())
+        guard !healthStore.history.isEmpty else { return 0 }
+        return Int((healthStore.history.reduce(0) { $0 + $1.steps } / Double(healthStore.history.count)).rounded())
     }
 
     private var bestDay: DailyStepTotal? {
-        healthStore.week.max { $0.steps < $1.steps }
+        healthStore.history.max { $0.steps < $1.steps }
     }
 
     private var goalDays: Int {
-        healthStore.week.filter { $0.steps >= Double(dailyStepGoal.wrappedValue) }.count
+        healthStore.history.filter { $0.steps >= Double(dailyStepGoal.wrappedValue) }.count
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("Senaste 7 dagarna")
+                    Text("Senaste 30 dagarna")
                         .font(.title2.bold())
                         .foregroundStyle(.white)
 
-                    if !healthStore.week.isEmpty {
+                    if !healthStore.history.isEmpty {
                         HStack(spacing: 10) {
                             HistoryStatTile(title: "SNITT / DAG", value: averageSteps.formatted(), symbol: "chart.line.uptrend.xyaxis")
-                            HistoryStatTile(title: "DAGAR MED MÅL", value: "\(goalDays) av 7", symbol: "target")
+                            HistoryStatTile(title: "DAGAR MED MÅL", value: "\(goalDays) av \(healthStore.history.count)", symbol: "target")
                         }
 
                         if let bestDay {
@@ -304,7 +304,7 @@ struct HistoryView: View {
                                     .font(.system(size: 21))
                                     .foregroundStyle(SteppitTheme.amber)
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text("Veckans bästa dag")
+                                    Text("Periodens bästa dag")
                                         .font(.system(size: 12, weight: .medium))
                                         .foregroundStyle(SteppitTheme.mutedText)
                                     Text(bestDay.date.formatted(.dateTime.weekday(.wide)) + " · " + Int(bestDay.steps).formatted() + " steg")
@@ -318,7 +318,7 @@ struct HistoryView: View {
                         }
                     }
 
-                    ForEach(healthStore.week.reversed()) { day in
+                    ForEach(healthStore.history.reversed()) { day in
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(day.date.formatted(.dateTime.weekday(.wide)))
@@ -344,7 +344,7 @@ struct HistoryView: View {
                         .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 17))
                     }
 
-                    if healthStore.week.isEmpty {
+                    if healthStore.history.isEmpty {
                         ContentUnavailableView("Ingen historik ännu", systemImage: "figure.walk", description: Text("När STEPPIT får läsa dina steg från Apple Hälsa visas de här."))
                             .padding(.top, 24)
                     }
