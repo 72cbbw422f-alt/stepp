@@ -74,37 +74,58 @@ struct ContentView: View {
     private var dashboard: some View {
         NavigationStack {
             GeometryReader { geometry in
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 17) {
-                        header
-                        healthStatusRow
-                        if healthStore.lastUpdated == nil {
-                            initialDataState
-                        } else {
-                            progressCard
-                            if healthStore.todaySteps == 0 { noStepDataNotice }
-                            dailyPaceCard
-                            metricsRow
-                            weekPreview
-                            yesterdayComparison
-                            if let message = healthStore.errorMessage {
-                                Label(message, systemImage: "info.circle")
-                                    .font(.footnote)
-                                    .foregroundStyle(SteppitTheme.mutedText)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(14)
-                                    .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+                ZStack(alignment: .top) {
+                    SteppitTheme.background.ignoresSafeArea()
+                    Image("SunsetEnergy")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: geometry.size.height * 0.78, alignment: .top)
+                        .clipped()
+                        .overlay {
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .black.opacity(0.10), location: 0),
+                                    .init(color: .black.opacity(0.08), location: 0.42),
+                                    .init(color: SteppitTheme.background.opacity(0.72), location: 0.78),
+                                    .init(color: SteppitTheme.background, location: 1)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        }
+                        .ignoresSafeArea(edges: .top)
+
+                    ScrollView(showsIndicators: false) {
+                        VStack(spacing: 15) {
+                            header
+                            healthStatusRow
+                            if healthStore.lastUpdated == nil {
+                                initialDataState
+                            } else {
+                                progressCard
+                                if healthStore.todaySteps == 0 { noStepDataNotice }
+                                metricsRow
+                                weekPreview
+                                dailyPaceCard
+                                yesterdayComparison
+                                if let message = healthStore.errorMessage {
+                                    Label(message, systemImage: "info.circle")
+                                        .font(.footnote)
+                                        .foregroundStyle(SteppitTheme.mutedText)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(14)
+                                        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+                                }
                             }
                         }
+                        .padding(.horizontal, 18)
+                        .padding(.top, 8)
+                        .padding(.bottom, 28)
+                        .frame(minHeight: geometry.size.height, alignment: .top)
+                        .frame(maxWidth: .infinity)
                     }
-                    .padding(.horizontal, 18)
-                    .padding(.top, 8)
-                    .padding(.bottom, 28)
-                    .frame(minHeight: geometry.size.height, alignment: .top)
-                    .frame(maxWidth: .infinity)
+                    .refreshable { await healthStore.refreshAll() }
                 }
-                .background(SteppitTheme.background.ignoresSafeArea())
-                .refreshable { await healthStore.refreshAll() }
             }
             .toolbar(.hidden, for: .navigationBar)
         }
@@ -183,131 +204,68 @@ struct ContentView: View {
     private var progressCard: some View {
         VStack(spacing: 0) {
             ZStack {
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.30, green: 0.105, blue: 0.035),
-                        Color(red: 0.12, green: 0.045, blue: 0.025),
-                        Color(red: 0.035, green: 0.025, blue: 0.025)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-
-                // Atmospheric sunset glow and distant horizon, drawn natively
-                // so the hero scales cleanly across iPhone screen sizes.
                 Circle()
-                    .fill(Color(red: 1, green: 0.34, blue: 0.08).opacity(0.24))
-                    .frame(width: 270, height: 270)
-                    .blur(radius: 75)
-                    .offset(y: -125)
+                    .fill(SteppitTheme.orange.opacity(0.22))
+                    .frame(width: 260, height: 260)
+                    .blur(radius: 70)
+                    .offset(y: -5)
 
-                Canvas { context, size in
-                    var farRidge = Path()
-                    farRidge.move(to: CGPoint(x: 0, y: size.height * 0.48))
-                    farRidge.addLine(to: CGPoint(x: size.width * 0.16, y: size.height * 0.35))
-                    farRidge.addLine(to: CGPoint(x: size.width * 0.29, y: size.height * 0.47))
-                    farRidge.addLine(to: CGPoint(x: size.width * 0.46, y: size.height * 0.29))
-                    farRidge.addLine(to: CGPoint(x: size.width * 0.62, y: size.height * 0.45))
-                    farRidge.addLine(to: CGPoint(x: size.width * 0.78, y: size.height * 0.33))
-                    farRidge.addLine(to: CGPoint(x: size.width, y: size.height * 0.46))
-                    farRidge.addLine(to: CGPoint(x: size.width, y: size.height))
-                    farRidge.addLine(to: CGPoint(x: 0, y: size.height))
-                    farRidge.closeSubpath()
-                    context.fill(farRidge, with: .color(Color(red: 0.10, green: 0.045, blue: 0.035).opacity(0.62)))
+                Circle()
+                    .stroke(.white.opacity(0.18), lineWidth: 4)
+                    .frame(width: 224, height: 224)
+                    .shadow(color: .black.opacity(0.22), radius: 16, y: 8)
 
-                    var nearRidge = Path()
-                    nearRidge.move(to: CGPoint(x: 0, y: size.height * 0.68))
-                    nearRidge.addCurve(to: CGPoint(x: size.width, y: size.height * 0.64),
-                                       control1: CGPoint(x: size.width * 0.28, y: size.height * 0.49),
-                                       control2: CGPoint(x: size.width * 0.67, y: size.height * 0.78))
-                    nearRidge.addLine(to: CGPoint(x: size.width, y: size.height))
-                    nearRidge.addLine(to: CGPoint(x: 0, y: size.height))
-                    nearRidge.closeSubpath()
-                    context.fill(nearRidge, with: .color(Color.black.opacity(0.32)))
-                }
-                .frame(height: 190)
-                .frame(maxHeight: .infinity, alignment: .top)
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(
+                        AngularGradient(
+                            colors: [
+                                Color(red: 1, green: 0.83, blue: 0.38),
+                                Color(red: 1, green: 0.57, blue: 0.12),
+                                Color(red: 1, green: 0.29, blue: 0.035)
+                            ],
+                            center: .center,
+                            startAngle: .degrees(-90),
+                            endAngle: .degrees(270)
+                        ),
+                        style: StrokeStyle(lineWidth: 6, lineCap: .round)
+                    )
+                    .frame(width: 224, height: 224)
+                    .rotationEffect(.degrees(-90))
+                    .shadow(color: SteppitTheme.orange.opacity(0.95), radius: 13)
+                    .shadow(color: SteppitTheme.orange.opacity(0.45), radius: 25)
 
-                VStack(spacing: 0) {
-                    ZStack {
-                        Circle()
-                            .stroke(.white.opacity(0.13), lineWidth: 5)
-                            .frame(width: 224, height: 224)
-                        Circle()
-                            .trim(from: 0, to: progress)
-                            .stroke(
-                                AngularGradient(
-                                    colors: [Color(red: 1, green: 0.82, blue: 0.36), SteppitTheme.orange, Color(red: 1, green: 0.38, blue: 0.08)],
-                                    center: .center,
-                                    startAngle: .degrees(-90),
-                                    endAngle: .degrees(270)
-                                ),
-                                style: StrokeStyle(lineWidth: 6, lineCap: .round)
-                            )
-                            .frame(width: 224, height: 224)
-                            .rotationEffect(.degrees(-90))
-                            .shadow(color: SteppitTheme.orange.opacity(0.85), radius: 15)
-                        VStack(spacing: 6) {
-                            Image(systemName: "figure.walk")
-                                .font(.system(size: 24, weight: .semibold))
-                                .foregroundStyle(SteppitTheme.amber)
-                                .shadow(color: SteppitTheme.orange.opacity(0.8), radius: 10)
-                            Text("Dagens steg")
-                                .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.78))
-                            Text(healthStore.todaySteps.formatted(.number.precision(.fractionLength(0))))
-                                .font(.system(size: 42, weight: .semibold, design: .rounded))
-                                .monospacedDigit()
-                                .minimumScaleFactor(0.65)
-                                .lineLimit(1)
-                                .foregroundStyle(.white)
-                                .contentTransition(.numericText())
-                            Text("av \(dailyStepGoal.wrappedValue.formatted())")
-                                .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.72))
-                            Text("\(Int(progress * 100)) %")
-                                .font(.system(size: 13, weight: .bold, design: .rounded))
-                                .foregroundStyle(SteppitTheme.amber)
-                                .padding(.horizontal, 15)
-                                .padding(.vertical, 6)
-                                .overlay(Capsule().stroke(SteppitTheme.amber.opacity(0.65), lineWidth: 1))
-                                .padding(.top, 4)
-                        }
-                    }
-                    .padding(.top, 30)
-                    .padding(.bottom, 8)
-
-                    ZStack {
-                        EnergyWave()
-                            .fill(SteppitTheme.orange.opacity(0.19))
-                            .frame(height: 92)
-                        EnergyWave()
-                            .stroke(SteppitTheme.orange.opacity(0.82), lineWidth: 1.6)
-                            .shadow(color: SteppitTheme.orange.opacity(0.8), radius: 9)
-                            .frame(height: 92)
-                        EnergyWave()
-                            .stroke(Color(red: 1, green: 0.72, blue: 0.25).opacity(0.58), lineWidth: 1)
-                            .frame(height: 66)
-                            .offset(y: 13)
-                    }
-                    .padding(.horizontal, 2)
-
-                    Text(healthStore.todaySteps >= Double(dailyStepGoal.wrappedValue)
-                         ? "Dagens mål uppnått"
-                         : "Varje steg för dig framåt")
+                VStack(spacing: 5) {
+                    Image(systemName: "figure.walk")
+                        .font(.system(size: 26, weight: .semibold))
+                        .foregroundStyle(SteppitTheme.amber)
+                        .shadow(color: SteppitTheme.orange, radius: 12)
+                    Text("Dagens steg")
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.76))
-                        .padding(.top, 5)
-                        .padding(.bottom, 18)
+                        .foregroundStyle(.white.opacity(0.86))
+                    Text(healthStore.todaySteps.formatted(.number.precision(.fractionLength(0))))
+                        .font(.system(size: 43, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .minimumScaleFactor(0.65)
+                        .lineLimit(1)
+                        .foregroundStyle(.white)
+                        .contentTransition(.numericText())
+                    Text("av \(dailyStepGoal.wrappedValue.formatted())")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.80))
+                    Text("\(Int(progress * 100)) %")
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color(red: 1, green: 0.72, blue: 0.25))
+                        .padding(.horizontal, 15)
+                        .padding(.vertical, 6)
+                        .background(.black.opacity(0.22), in: Capsule())
+                        .overlay(Capsule().stroke(SteppitTheme.amber.opacity(0.8), lineWidth: 1))
+                        .padding(.top, 3)
                 }
-                .frame(maxWidth: .infinity)
             }
-            .frame(minHeight: 450)
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .stroke(.white.opacity(0.10), lineWidth: 1)
-            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 300)
+            .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
