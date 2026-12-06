@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var healthStore: StepHealthStore
-    @Environment(\\.dailyStepGoal) private var dailyStepGoal
+    @Environment(\.dailyStepGoal) private var dailyStepGoal
     @State private var selectedTab = 0
     @State private var showingGoalEditor = false
 
@@ -181,7 +181,7 @@ struct ContentView: View {
             if healthStore.week.isEmpty {
                 ProgressView().tint(SteppitTheme.amber).frame(maxWidth: .infinity).padding(.vertical, 24)
             } else {
-                let maximum = max(healthStore.week.map(\\.steps).max() ?? 1, 1)
+                let maximum = max(healthStore.week.map(\.steps).max() ?? 1, 1)
                 HStack(alignment: .bottom, spacing: 10) {
                     ForEach(healthStore.week) { day in
                         VStack(spacing: 8) {
@@ -225,8 +225,8 @@ private struct MetricTile: View {
 }
 
 struct GoalEditorView: View {
-    @Environment(\\.dailyStepGoal) private var dailyStepGoal
-    @Environment(\\.dismiss) private var dismiss
+    @Environment(\.dailyStepGoal) private var dailyStepGoal
+    @Environment(\.dismiss) private var dismiss
     @State private var draftGoal = 10_000
 
     var body: some View {
