@@ -289,6 +289,20 @@ struct HistoryView: View {
         healthStore.history.filter { $0.steps > 0 }.count
     }
 
+    private var weekdayAverages: [(label: String, average: Double)] {
+        let calendar = Calendar.current
+        let symbols = calendar.veryShortStandaloneWeekdaySymbols
+        let mondayFirstWeekdays = [2, 3, 4, 5, 6, 7, 1]
+        return mondayFirstWeekdays.map { weekday in
+            let values = healthStore.history.filter {
+                calendar.component(.weekday, from: $0.date) == weekday
+            }
+            let average = values.isEmpty ? 0 : values.reduce(0) { $0 + $1.steps } / Double(values.count)
+            let label = symbols.indices.contains(weekday - 1) ? symbols[weekday - 1] : "?"
+            return (label, average)
+        }
+    }
+
     private var halfPeriodComparison: (first: Double, second: Double, difference: Double, percent: Int)? {
         guard healthStore.history.count == 30 else { return nil }
         let firstHalf = healthStore.history.prefix(15)
@@ -378,6 +392,7 @@ struct HistoryView: View {
                         }
 
                         periodSummaryCard
+                        weekdayPatternCard
 
                         if let halfComparison = halfPeriodComparison {
                             halfPeriodComparisonCard(halfComparison)
@@ -508,6 +523,48 @@ struct HistoryView: View {
                         .foregroundStyle(SteppitTheme.mutedText)
                 }
             }
+        }
+        .padding(17)
+        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 20))
+        .overlay { RoundedRectangle(cornerRadius: 20).stroke(SteppitTheme.hairline, lineWidth: 1) }
+    }
+
+    private var weekdayPatternCard: some View {
+        let maximum = max(weekdayAverages.map(\.average).max() ?? 1, 1)
+        return VStack(alignment: .leading, spacing: 13) {
+            Text("AKTIVITET PER VECKODAG")
+                .font(.system(size: 11, weight: .bold))
+                .tracking(0.7)
+                .foregroundStyle(SteppitTheme.mutedText)
+            HStack(alignment: .bottom, spacing: 9) {
+                ForEach(Array(weekdayAverages.enumerated()), id: \.offset) { _, item in
+                    VStack(spacing: 7) {
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(SteppitTheme.warmGradient)
+                            .frame(height: max(5, CGFloat(item.average / maximum) * 74))
+                        Text(item.label)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(SteppitTheme.mutedText)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(item.label), genomsnitt \(Int(item.average.rounded()).formatted()) steg")
+                }
+            }
+            HStack {
+                Text("Högst snitt")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(SteppitTheme.mutedText)
+                Spacer()
+                if let best = weekdayAverages.max(by: { $0.average < $1.average }) {
+                    Text("\(best.label) · \(Int(best.average.rounded()).formatted()) steg/dag")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(SteppitTheme.amber)
+                }
+            }
+            Text("Genomsnittet räknas på de senaste 30 kalenderdagarna, inklusive dagar utan registrerade steg.")
+                .font(.system(size: 10))
+                .foregroundStyle(SteppitTheme.mutedText)
         }
         .padding(17)
         .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 20))
