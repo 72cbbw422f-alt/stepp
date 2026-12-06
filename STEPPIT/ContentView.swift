@@ -817,7 +817,8 @@ struct HistoryView: View {
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(SteppitTheme.mutedText)
                 Spacer()
-                if recordedDays > 0, let best = weekdayAverages.max(by: { $0.average < $1.average }) {
+                if weekdayAverages.contains(where: { $0.average > 0 }),
+                   let best = weekdayAverages.max(by: { $0.average < $1.average }) {
                     Text("\(best.label) · \(Int(best.average.rounded()).formatted()) steg/dag")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(SteppitTheme.amber)
