@@ -70,13 +70,25 @@ final class StepHealthStore: ObservableObject {
             async let energyValue = sum(energy, predicate: todayPredicate, unit: .kilocalorie())
             async let exerciseValue = sum(exercise, predicate: todayPredicate, unit: .minute())
 
-            todaySteps = try await stepValue
-            yesterdaySteps = try await yesterdayValue
-            todayDistanceMeters = try await distanceValue
-            todayActiveEnergy = try await energyValue
-            todayExerciseMinutes = try await exerciseValue
-            history = try await fetchDailyTotals(days: 30, endingAt: now)
-            week = Array(history.suffix(7))
+            // Publish a coherent snapshot only after every query succeeds.
+            // If one query fails, keep the previous complete snapshot rather than
+            // mixing fresh values with stale history or metrics.
+            let values = try await (
+                stepValue,
+                yesterdayValue,
+                distanceValue,
+                energyValue,
+                exerciseValue
+            )
+            let historyValues = try await fetchDailyTotals(days: 30, endingAt: now)
+
+            todaySteps = values.0
+            yesterdaySteps = values.1
+            todayDistanceMeters = values.2
+            todayActiveEnergy = values.3
+            todayExerciseMinutes = values.4
+            history = historyValues
+            week = Array(historyValues.suffix(7))
             lastUpdated = Date()
             errorMessage = nil
         } catch {
