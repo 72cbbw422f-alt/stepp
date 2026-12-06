@@ -12,31 +12,31 @@ struct ContentView: View {
     }
 
     var body: some View {
-        ZStack {
-            SteppitTheme.background.ignoresSafeArea()
+        TabView(selection: $selectedTab) {
+            dashboard
+                .tag(0)
+                .tabItem { Label("Idag", systemImage: "figure.walk") }
 
-            TabView(selection: $selectedTab) {
-                dashboard
-                    .tag(0)
-                    .tabItem { Label("Idag", systemImage: "figure.walk") }
+            HistoryView()
+                .environmentObject(healthStore)
+                .tag(1)
+                .tabItem { Label("Historik", systemImage: "chart.bar.xaxis") }
 
-                HistoryView()
-                    .environmentObject(healthStore)
-                    .tag(1)
-                    .tabItem { Label("Historik", systemImage: "chart.bar.xaxis") }
-
-                goalView
-                    .tag(2)
-                    .tabItem { Label("Mål", systemImage: "target") }
-            }
-            .tint(SteppitTheme.amber)
+            GoalEditorView()
+                .tag(2)
+                .tabItem { Label("Mål", systemImage: "target") }
         }
+        .tint(SteppitTheme.amber)
+        .background(SteppitTheme.background)
         .task {
             if !healthStore.authorizationRequested {
                 await healthStore.requestAccessAndRefresh()
             } else {
-                await healthStore.refreshToday()
+                await healthStore.refreshAll()
             }
+        }
+        .refreshable {
+            await healthStore.refreshAll()
         }
         .preferredColorScheme(.dark)
     }
@@ -44,17 +44,25 @@ struct ContentView: View {
     private var dashboard: some View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 22) {
+                VStack(spacing: 20) {
                     header
                     progressCard
                     metricsRow
                     weekPreview
+                    if let message = healthStore.errorMessage {
+                        Label(message, systemImage: "info.circle")
+                            .font(.footnote)
+                            .foregroundStyle(SteppitTheme.mutedText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(14)
+                            .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
-                .padding(.bottom, 28)
+                .padding(.bottom, 30)
             }
-            .background(SteppitTheme.background)
+            .background(SteppitTheme.background.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
         }
     }
@@ -89,17 +97,13 @@ struct ContentView: View {
     }
 
     private var progressCard: some View {
-        VStack(spacing: 13) {
+        VStack(spacing: 12) {
             ZStack {
                 Circle()
                     .stroke(.white.opacity(0.07), lineWidth: 17)
-
                 Circle()
                     .trim(from: 0, to: progress)
-                    .stroke(
-                        SteppitTheme.warmGradient,
-                        style: StrokeStyle(lineWidth: 17, lineCap: .round)
-                    )
+                    .stroke(SteppitTheme.warmGradient, style: StrokeStyle(lineWidth: 17, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .shadow(color: SteppitTheme.orange.opacity(0.38), radius: 15)
 
@@ -140,14 +144,12 @@ struct ContentView: View {
         .frame(maxWidth: .infinity)
         .background {
             RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .fill(
-                    RadialGradient(
-                        colors: [SteppitTheme.orange.opacity(0.13), .clear],
-                        center: .top,
-                        startRadius: 10,
-                        endRadius: 290
-                    )
-                )
+                .fill(RadialGradient(
+                    colors: [SteppitTheme.orange.opacity(0.16), .clear],
+                    center: .top,
+                    startRadius: 10,
+                    endRadius: 290
+                ))
                 .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 30))
                 .overlay {
                     RoundedRectangle(cornerRadius: 30)
@@ -158,49 +160,55 @@ struct ContentView: View {
 
     private var metricsRow: some View {
         HStack(spacing: 10) {
-            MetricTile(title: "DISTANS", value: "—", unit: "km", symbol: "location")
-            MetricTile(title: "KALORIER", value: "—", unit: "kcal", symbol: "flame")
-            MetricTile(title: "AKTIV TID", value: "—", unit: "min", symbol: "clock")
+            MetricTile(title: "DISTANS", value: String(format: "%.1f", healthStore.todayDistanceMeters / 1_000), unit: "km", symbol: "location")
+            MetricTile(title: "KALORIER", value: "(Int(healthStore.todayActiveEnergy.rounded()))", unit: "kcal", symbol: "flame")
+            MetricTile(title: "AKTIV TID", value: "(Int(healthStore.todayExerciseMinutes.rounded()))", unit: "min", symbol: "clock")
         }
     }
 
     private var weekPreview: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("Den här veckan")
+                Text("Senaste 7 dagarna")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(.white)
                 Spacer()
-                Text("Mer statistik")
+                Text("(Int(healthStore.week.reduce(0) { $0 + $1.steps }).formatted()) steg")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(SteppitTheme.amber)
             }
-            HStack(alignment: .bottom, spacing: 12) {
-                ForEach(Array(["M", "T", "O", "T", "F", "L", "S"].enumerated()), id: \.offset) { index, day in
-                    VStack(spacing: 8) {
-                        RoundedRectangle(cornerRadius: 5)
-                            .fill(SteppitTheme.warmGradient.opacity(index == 6 ? 1 : 0.55))
-                            .frame(height: index == 6 ? 78 : 28 + CGFloat((index * 13) % 42))
-                        Text(day)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(SteppitTheme.mutedText)
-                    }
+
+            if healthStore.week.isEmpty {
+                ProgressView()
+                    .tint(SteppitTheme.amber)
                     .frame(maxWidth: .infinity)
+                    .padding(.vertical, 24)
+            } else {
+                let maximum = max(healthStore.week.map(\.steps).max() ?? 1, 1)
+                HStack(alignment: .bottom, spacing: 10) {
+                    ForEach(healthStore.week) { day in
+                        VStack(spacing: 8) {
+                            RoundedRectangle(cornerRadius: 5)
+                                .fill(Calendar.current.isDateInToday(day.date)
+                                      ? AnyShapeStyle(SteppitTheme.warmGradient)
+                                      : AnyShapeStyle(SteppitTheme.amber.opacity(0.42)))
+                                .frame(height: max(7, CGFloat(day.steps / maximum) * 94))
+                            Text(day.date.formatted(.dateTime.weekday(.narrow)))
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(SteppitTheme.mutedText)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(day.date.formatted(date: .abbreviated, time: .omitted)), \(Int(day.steps)) steg")
+                    }
                 }
             }
-            Text("Veckografen fylls med dina HealthKit-data när historikvyn kopplas in.")
-                .font(.system(size: 11))
-                .foregroundStyle(SteppitTheme.mutedText)
         }
         .padding(18)
         .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 24))
         .overlay {
             RoundedRectangle(cornerRadius: 24).stroke(SteppitTheme.hairline, lineWidth: 1)
         }
-    }
-
-    private var goalView: some View {
-        GoalEditorView()
     }
 }
 
@@ -211,23 +219,27 @@ private struct MetricTile: View {
     let symbol: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 9) {
             Image(systemName: symbol)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(SteppitTheme.amber)
             Text(value)
                 .font(.system(size: 21, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Text(unit)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(SteppitTheme.mutedText)
             Text(title)
                 .font(.system(size: 9, weight: .bold))
-                .tracking(0.6)
+                .tracking(0.5)
                 .foregroundStyle(SteppitTheme.mutedText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
+        .padding(13)
         .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 20))
         .overlay {
             RoundedRectangle(cornerRadius: 20).stroke(SteppitTheme.hairline, lineWidth: 1)
@@ -279,20 +291,54 @@ struct HistoryView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 14) {
-                Image(systemName: "chart.bar.xaxis")
-                    .font(.system(size: 42))
-                    .foregroundStyle(SteppitTheme.amber)
-                Text("Din steghistorik")
-                    .font(.title2.bold())
-                Text("Här kommer dina dagliga steg och veckosammanställningar från Apple Hälsa att visas.")
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(SteppitTheme.mutedText)
-                    .padding(.horizontal, 28)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text("Senaste 7 dagarna")
+                        .font(.title2.bold())
+                        .foregroundStyle(.white)
+
+                    ForEach(healthStore.week.reversed()) { day in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(day.date.formatted(.dateTime.weekday(.wide)))
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                Text(day.date.formatted(date: .abbreviated, time: .omitted))
+                                    .font(.caption)
+                                    .foregroundStyle(SteppitTheme.mutedText)
+                            }
+                            Spacer()
+                            Text(Int(day.steps).formatted() + " steg")
+                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                .foregroundStyle(SteppitTheme.amber)
+                        }
+                        .padding(16)
+                        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 17))
+                    }
+
+                    if healthStore.week.isEmpty {
+                        ContentUnavailableView(
+                            "Ingen historik ännu",
+                            systemImage: "figure.walk",
+                            description: Text("När STEPPIT får läsa dina steg från Apple Hälsa visas de här.")
+                        )
+                        .padding(.top, 24)
+                    }
+                }
+                .padding(20)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(SteppitTheme.background)
+            .background(SteppitTheme.background.ignoresSafeArea())
             .navigationTitle("Historik")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Task { await healthStore.refreshAll() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .tint(SteppitTheme.amber)
+                }
+            }
         }
     }
 }
