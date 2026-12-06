@@ -430,12 +430,26 @@ struct ContentView: View {
     }
 
     private var weekPreview: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Senaste 7 dagarna").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(spacing: 11) {
+                Image(systemName: "chart.bar.fill")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(SteppitTheme.amber)
+                    .frame(width: 38, height: 38)
+                    .background(SteppitTheme.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: 12))
+                    .shadow(color: SteppitTheme.orange.opacity(0.25), radius: 10)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Veckoöversikt")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.white)
+                    Text("\(Int(healthStore.week.reduce(0) { $0 + $1.steps }).formatted()) steg · Snitt \(Int((healthStore.week.reduce(0) { $0 + $1.steps } / Double(max(healthStore.week.count, 1))).rounded()).formatted())/dag")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(SteppitTheme.mutedText)
+                }
                 Spacer()
-                Text("\(Int(healthStore.week.reduce(0) { $0 + $1.steps }).formatted()) steg")
-                    .font(.system(size: 12, weight: .medium)).foregroundStyle(SteppitTheme.amber)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.65))
             }
             if healthStore.week.isEmpty {
                 ProgressView().tint(SteppitTheme.amber).frame(maxWidth: .infinity).padding(.vertical, 24)
@@ -443,12 +457,13 @@ struct ContentView: View {
                 let maximum = max(healthStore.week.map(\.steps).max() ?? 1, 1)
                 HStack(alignment: .bottom, spacing: 10) {
                     ForEach(healthStore.week) { day in
-                        VStack(spacing: 8) {
+                        VStack(spacing: 7) {
                             RoundedRectangle(cornerRadius: 5)
-                                .fill(Calendar.current.isDateInToday(day.date) ? AnyShapeStyle(SteppitTheme.warmGradient) : AnyShapeStyle(SteppitTheme.amber.opacity(0.42)))
-                                .frame(height: max(7, CGFloat(day.steps / maximum) * 94))
+                                .fill(Calendar.current.isDateInToday(day.date) ? AnyShapeStyle(SteppitTheme.warmGradient) : AnyShapeStyle(LinearGradient(colors: [SteppitTheme.orange.opacity(0.78), SteppitTheme.amber.opacity(0.42)], startPoint: .top, endPoint: .bottom)))
+                                .frame(height: max(7, CGFloat(day.steps / maximum) * 72))
+                                .shadow(color: Calendar.current.isDateInToday(day.date) ? SteppitTheme.orange.opacity(0.35) : .clear, radius: 8)
                             Text(day.date.formatted(.dateTime.weekday(.narrow)))
-                                .font(.system(size: 11, weight: .medium)).foregroundStyle(SteppitTheme.mutedText)
+                                .font(.system(size: 10, weight: .medium)).foregroundStyle(SteppitTheme.mutedText)
                         }
                         .frame(maxWidth: .infinity)
                         .accessibilityElement(children: .ignore)
@@ -457,9 +472,10 @@ struct ContentView: View {
                 }
             }
         }
-        .padding(18)
-        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 24))
-        .overlay { RoundedRectangle(cornerRadius: 24).stroke(SteppitTheme.hairline, lineWidth: 1) }
+        .padding(15)
+        .background(.ultraThinMaterial.opacity(0.72), in: RoundedRectangle(cornerRadius: 22))
+        .background(Color(red: 0.13, green: 0.055, blue: 0.025).opacity(0.72), in: RoundedRectangle(cornerRadius: 22))
+        .overlay { RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.12), lineWidth: 1) }
     }
 }
 
@@ -491,16 +507,33 @@ private struct MetricTile: View {
     let symbol: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).foregroundStyle(SteppitTheme.amber)
-            Text(value).font(.system(size: 21, weight: .bold, design: .rounded)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-            Text(unit).font(.system(size: 11, weight: .medium)).foregroundStyle(SteppitTheme.mutedText)
-            Text(title).font(.system(size: 9, weight: .bold)).tracking(0.5).foregroundStyle(SteppitTheme.mutedText).lineLimit(1).minimumScaleFactor(0.75)
+        VStack(spacing: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(SteppitTheme.amber)
+                .shadow(color: SteppitTheme.orange.opacity(0.5), radius: 8)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value)
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+                Text(unit)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .lineLimit(1)
+            }
+            Text(title == "DISTANS" ? "Sträcka" : (title == "KALORIER" ? "Förbränt" : "Aktiv tid"))
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(SteppitTheme.mutedText)
+                .lineLimit(1)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(13)
-        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 20))
-        .overlay { RoundedRectangle(cornerRadius: 20).stroke(SteppitTheme.hairline, lineWidth: 1) }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 13)
+        .padding(.horizontal, 6)
+        .background(.ultraThinMaterial.opacity(0.72), in: RoundedRectangle(cornerRadius: 17))
+        .background(Color(red: 0.16, green: 0.065, blue: 0.03).opacity(0.70), in: RoundedRectangle(cornerRadius: 17))
+        .overlay { RoundedRectangle(cornerRadius: 17).stroke(.white.opacity(0.12), lineWidth: 1) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue("\(value) \(unit)")
