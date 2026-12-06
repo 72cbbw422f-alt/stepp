@@ -113,12 +113,24 @@ final class StepHealthStore: ObservableObject {
                     continuation.resume(throwing: error)
                     return
                 }
-                var totals: [DailyStepTotal] = []
+                var totalsByDay: [Date: Double] = [:]
                 collection?.enumerateStatistics(from: start, to: end) { statistics, _ in
+                    let day = calendar.startOfDay(for: statistics.startDate)
                     let count = statistics.sumQuantity()?.doubleValue(for: .count()) ?? 0
-                    totals.append(DailyStepTotal(date: statistics.startDate, steps: count))
+                    totalsByDay[day] = count
                 }
-                continuation.resume(returning: totals.sorted { $0.date < $1.date })
+
+                // Build a complete calendar series. Missing HealthKit buckets are shown as
+                // zero recorded steps; this does not prove that the user was inactive.
+                var completeHistory: [DailyStepTotal] = []
+                for offset in 0..<days {
+                    guard let day = calendar.date(byAdding: .day, value: offset, to: start) else { continue }
+                    let normalizedDay = calendar.startOfDay(for: day)
+                    completeHistory.append(
+                        DailyStepTotal(date: normalizedDay, steps: totalsByDay[normalizedDay] ?? 0)
+                    )
+                }
+                continuation.resume(returning: completeHistory)
             }
             healthStore.execute(query)
         }
