@@ -139,6 +139,17 @@ struct ContentView: View {
 
     private var yesterdayComparison: some View {
         let isAhead = yesterdayDifference >= 0
+        let absoluteDifference = Int(abs(yesterdayDifference)).formatted()
+        let directionWord = isAhead ? "fler" : "färre"
+        let differenceText = absoluteDifference + " steg " + directionWord + " hittills"
+        let percentageText: String
+        if healthStore.yesterdaySteps > 0 {
+            let percentage = Int((yesterdayDifference / healthStore.yesterdaySteps) * 100).rounded()
+            percentageText = String(percentage) + " %"
+        } else {
+            percentageText = "—"
+        }
+
         return HStack(spacing: 13) {
             Image(systemName: isAhead ? "arrow.up.right.circle.fill" : "arrow.down.right.circle.fill")
                 .font(.system(size: 25))
@@ -147,12 +158,12 @@ struct ContentView: View {
                 Text("Jämfört med igår")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
-                Text("\(Int(abs(yesterdayDifference)).formatted()) steg \(isAhead ? "fler" : "färre") hittills")
+                Text(differenceText)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(SteppitTheme.mutedText)
             }
             Spacer()
-            Text(healthStore.yesterdaySteps > 0 ? "\(Int((yesterdayDifference / healthStore.yesterdaySteps) * 100).rounded()) %" : "—")
+            Text(percentageText)
                 .font(.system(size: 17, weight: .bold, design: .rounded))
                 .foregroundStyle(isAhead ? SteppitTheme.amber : .white)
         }
