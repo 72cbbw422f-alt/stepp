@@ -63,21 +63,25 @@ struct ContentView: View {
                 VStack(spacing: 20) {
                     header
                     healthStatusRow
-                    progressCard
-                    if healthStore.lastUpdated != nil && healthStore.todaySteps == 0 {
-                        noStepDataNotice
-                    }
-                    dailyPaceCard
-                    yesterdayComparison
-                    metricsRow
-                    weekPreview
-                    if let message = healthStore.errorMessage {
-                        Label(message, systemImage: "info.circle")
-                            .font(.footnote)
-                            .foregroundStyle(SteppitTheme.mutedText)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(14)
-                            .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+                    if healthStore.lastUpdated == nil {
+                        initialDataState
+                    } else {
+                        progressCard
+                        if healthStore.todaySteps == 0 {
+                            noStepDataNotice
+                        }
+                        dailyPaceCard
+                        yesterdayComparison
+                        metricsRow
+                        weekPreview
+                        if let message = healthStore.errorMessage {
+                            Label(message, systemImage: "info.circle")
+                                .font(.footnote)
+                                .foregroundStyle(SteppitTheme.mutedText)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(14)
+                                .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+                        }
                     }
                 }
                 .padding(.horizontal, 20)
@@ -213,6 +217,60 @@ struct ContentView: View {
     }
 
     
+    private var initialDataState: some View {
+        VStack(spacing: 14) {
+            if healthStore.isLoading {
+                ProgressView()
+                    .controlSize(.large)
+                    .tint(SteppitTheme.amber)
+                Text("Hämtar dina hälsodata")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                Text("STEPPIT läser in steg, aktivitet och historik från Apple Hälsa. Dina värden visas så snart hämtningen är klar.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(SteppitTheme.mutedText)
+                    .multilineTextAlignment(.center)
+            } else {
+                Image(systemName: "heart.text.square")
+                    .font(.system(size: 30, weight: .medium))
+                    .foregroundStyle(SteppitTheme.amber)
+                Text("Hälsodata kunde inte hämtas")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                Text(healthStore.errorMessage ?? "Kontrollera anslutningen till Apple Hälsa och försök igen.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(SteppitTheme.mutedText)
+                    .multilineTextAlignment(.center)
+                Button {
+                    Task {
+                        if !healthStore.authorizationRequested {
+                            await healthStore.requestAccessAndRefresh()
+                        } else {
+                            await healthStore.refreshAll()
+                        }
+                    }
+                } label: {
+                    Label("Försök igen", systemImage: "arrow.clockwise")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(SteppitTheme.background)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 11)
+                        .background(SteppitTheme.warmGradient, in: Capsule())
+                }
+                .disabled(healthStore.isLoading)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 34)
+        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 24))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24)
+                .stroke(SteppitTheme.hairline, lineWidth: 1)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
     private var noStepDataNotice: some View {
         VStack(alignment: .leading, spacing: 7) {
             Label("Inga steg registrerade ännu", systemImage: "info.circle")
