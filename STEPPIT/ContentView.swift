@@ -634,8 +634,32 @@ struct HistoryView: View {
                     }
 
                     if healthStore.history.isEmpty {
-                        ContentUnavailableView("Ingen historik ännu", systemImage: "figure.walk", description: Text("När STEPPIT får läsa dina steg från Apple Hälsa visas de här."))
+                        if healthStore.isLoading {
+                            VStack(spacing: 12) {
+                                ProgressView()
+                                    .tint(SteppitTheme.amber)
+                                Text("Hämtar historik från Apple Hälsa…")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(SteppitTheme.mutedText)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 36)
+                            .accessibilityElement(children: .combine)
+                        } else if let error = healthStore.errorMessage {
+                            ContentUnavailableView(
+                                "Historiken kunde inte hämtas",
+                                systemImage: "exclamationmark.triangle",
+                                description: Text(error)
+                            )
                             .padding(.top, 24)
+                        } else {
+                            ContentUnavailableView(
+                                "Ingen historik ännu",
+                                systemImage: "figure.walk",
+                                description: Text("När STEPPIT får läsa dina steg från Apple Hälsa visas de här.")
+                            )
+                            .padding(.top, 24)
+                        }
                     }
                 }
                 .padding(20)
