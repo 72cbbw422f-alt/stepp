@@ -39,6 +39,8 @@ struct ContentView: View {
             GoalEditorView().tag(2).tabItem { Label("Mål", systemImage: "target") }
         }
         .tint(SteppitTheme.amber)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(SteppitTheme.background.ignoresSafeArea())
         .task {
             if !healthStore.authorizationRequested {
                 await healthStore.requestAccessAndRefresh()
@@ -59,68 +61,67 @@ struct ContentView: View {
 
     private var dashboard: some View {
         NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 20) {
-                    header
-                    healthStatusRow
-                    if healthStore.lastUpdated == nil {
-                        initialDataState
-                    } else {
-                        progressCard
-                        if healthStore.todaySteps == 0 {
-                            noStepDataNotice
-                        }
-                        dailyPaceCard
-                        yesterdayComparison
-                        metricsRow
-                        weekPreview
-                        if let message = healthStore.errorMessage {
-                            Label(message, systemImage: "info.circle")
-                                .font(.footnote)
-                                .foregroundStyle(SteppitTheme.mutedText)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(14)
-                                .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+            GeometryReader { geometry in
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 17) {
+                        header
+                        healthStatusRow
+                        if healthStore.lastUpdated == nil {
+                            initialDataState
+                        } else {
+                            progressCard
+                            if healthStore.todaySteps == 0 { noStepDataNotice }
+                            dailyPaceCard
+                            metricsRow
+                            weekPreview
+                            yesterdayComparison
+                            if let message = healthStore.errorMessage {
+                                Label(message, systemImage: "info.circle")
+                                    .font(.footnote)
+                                    .foregroundStyle(SteppitTheme.mutedText)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(14)
+                                    .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+                            }
                         }
                     }
+                    .padding(.horizontal, 18)
+                    .padding(.top, 8)
+                    .padding(.bottom, 28)
+                    .frame(minHeight: geometry.size.height, alignment: .top)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 30)
+                .background(SteppitTheme.background.ignoresSafeArea())
+                .refreshable { await healthStore.refreshAll() }
             }
-            .refreshable { await healthStore.refreshAll() }
-            .background(SteppitTheme.background.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
         }
     }
 
-    private var header: some View {
-        HStack {
-            HStack(spacing: 9) {
-                Image(systemName: "figure.walk")
-                    .font(.system(size: 23, weight: .bold))
-                    .foregroundStyle(SteppitTheme.warmGradient)
-                Text("steppit")
-                    .font(.system(size: 27, weight: .bold, design: .rounded))
-                    .tracking(-0.8)
-                    .foregroundStyle(.white)
-            }
+        private var header: some View {
+        HStack(alignment: .center) {
+            Text("STEPP")
+                .font(.system(size: 28, weight: .light, design: .rounded))
+                .tracking(2.2)
+                .foregroundStyle(.white)
             Spacer()
             Button { showingGoalEditor = true } label: {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .padding(11)
-                    .background(.white.opacity(0.07), in: Circle())
+                Image(systemName: "gearshape")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .frame(width: 42, height: 42)
+                    .background(.white.opacity(0.08), in: Circle())
+                    .overlay(Circle().stroke(.white.opacity(0.08), lineWidth: 1))
             }
             .accessibilityLabel("Inställningar för stegmål")
             .sheet(isPresented: $showingGoalEditor) {
                 GoalEditorView().presentationDetents([.medium])
             }
         }
+        .padding(.top, 4)
     }
 
-    private var healthStatusRow: some View {
+        private var healthStatusRow: some View {
         HStack(spacing: 9) {
             if healthStore.isLoading {
                 ProgressView()
@@ -162,62 +163,111 @@ struct ContentView: View {
     }
 
     private var progressCard: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
             ZStack {
-                Circle().stroke(.white.opacity(0.07), lineWidth: 17)
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.20, green: 0.075, blue: 0.035),
+                                Color(red: 0.075, green: 0.035, blue: 0.025),
+                                Color(red: 0.025, green: 0.022, blue: 0.022)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+
                 Circle()
-                    .trim(from: 0, to: progress)
-                    .stroke(SteppitTheme.warmGradient, style: StrokeStyle(lineWidth: 17, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .shadow(color: SteppitTheme.orange.opacity(0.38), radius: 15)
-                VStack(spacing: 5) {
-                    Image(systemName: "figure.walk")
-                        .font(.system(size: 25, weight: .semibold))
-                        .foregroundStyle(SteppitTheme.amber)
-                    Text(healthStore.todaySteps.formatted(.number.precision(.fractionLength(0))))
-                        .font(.system(size: 43, weight: .bold, design: .rounded))
-                        .contentTransition(.numericText())
-                        .minimumScaleFactor(0.65)
-                        .lineLimit(1)
-                        .foregroundStyle(.white)
-                    Text("AV \(dailyStepGoal.wrappedValue.formatted()) STEG")
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .tracking(1.2)
-                        .foregroundStyle(SteppitTheme.mutedText)
-                    Text("\(Int(progress * 100)) %")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundStyle(SteppitTheme.amber)
-                        .padding(.horizontal, 13)
-                        .padding(.vertical, 6)
-                        .background(SteppitTheme.amber.opacity(0.12), in: Capsule())
-                        .padding(.top, 3)
+                    .fill(SteppitTheme.orange.opacity(0.22))
+                    .frame(width: 250, height: 250)
+                    .blur(radius: 85)
+                    .offset(x: 0, y: -70)
+
+                VStack(spacing: 0) {
+                    ZStack {
+                        Circle()
+                            .stroke(.white.opacity(0.10), lineWidth: 5)
+                            .frame(width: 226, height: 226)
+                        Circle()
+                            .trim(from: 0, to: progress)
+                            .stroke(
+                                AngularGradient(
+                                    colors: [Color(red: 1, green: 0.78, blue: 0.27), SteppitTheme.orange, Color(red: 1, green: 0.38, blue: 0.08)],
+                                    center: .center,
+                                    startAngle: .degrees(-90),
+                                    endAngle: .degrees(270)
+                                ),
+                                style: StrokeStyle(lineWidth: 6, lineCap: .round)
+                            )
+                            .frame(width: 226, height: 226)
+                            .rotationEffect(.degrees(-90))
+                            .shadow(color: SteppitTheme.orange.opacity(0.75), radius: 14)
+                        VStack(spacing: 7) {
+                            Image(systemName: "figure.walk")
+                                .font(.system(size: 25, weight: .semibold))
+                                .foregroundStyle(SteppitTheme.amber)
+                                .shadow(color: SteppitTheme.orange.opacity(0.8), radius: 10)
+                            Text("Dagens steg")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.78))
+                            Text(healthStore.todaySteps.formatted(.number.precision(.fractionLength(0))))
+                                .font(.system(size: 43, weight: .semibold, design: .rounded))
+                                .monospacedDigit()
+                                .minimumScaleFactor(0.65)
+                                .lineLimit(1)
+                                .foregroundStyle(.white)
+                                .contentTransition(.numericText())
+                            Text("av \(dailyStepGoal.wrappedValue.formatted())")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.72))
+                            Text("\(Int(progress * 100)) %")
+                                .font(.system(size: 13, weight: .bold, design: .rounded))
+                                .foregroundStyle(SteppitTheme.amber)
+                                .padding(.horizontal, 15)
+                                .padding(.vertical, 6)
+                                .overlay(Capsule().stroke(SteppitTheme.amber.opacity(0.65), lineWidth: 1))
+                                .padding(.top, 4)
+                        }
+                    }
+                    .padding(.top, 30)
+                    .padding(.bottom, 16)
+
+                    ZStack {
+                        EnergyWave()
+                            .fill(SteppitTheme.orange.opacity(0.16))
+                            .frame(height: 92)
+                        EnergyWave()
+                            .stroke(SteppitTheme.orange.opacity(0.75), lineWidth: 1.5)
+                            .shadow(color: SteppitTheme.orange.opacity(0.65), radius: 8)
+                            .frame(height: 92)
+                        EnergyWave()
+                            .stroke(Color(red: 1, green: 0.72, blue: 0.25).opacity(0.55), lineWidth: 1)
+                            .frame(height: 66)
+                            .offset(y: 13)
+                    }
+                    .padding(.horizontal, 2)
+
+                    Text(healthStore.todaySteps >= Double(dailyStepGoal.wrappedValue)
+                         ? "Dagens mål uppnått"
+                         : "Varje steg för dig framåt")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.72))
+                        .padding(.top, 5)
+                        .padding(.bottom, 20)
                 }
-                .padding(28)
             }
-            .frame(height: 270)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Dagens stegräkning")
-            .accessibilityValue("\(Int(healthStore.todaySteps.rounded()).formatted()) av \(dailyStepGoal.wrappedValue.formatted()) steg, \(Int(progress * 100)) procent av målet")
-            .accessibilityHint("Visar dagens steg i förhållande till ditt dagliga stegmål.")
-            .padding(.vertical, 8)
-            Text(healthStore.todaySteps >= Double(dailyStepGoal.wrappedValue)
-                 ? "Dagens mål uppnått. Snyggt jobbat!"
-                 : "Varje steg räknas. Fortsätt i din takt.")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(SteppitTheme.mutedText)
+            .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    .stroke(.white.opacity(0.09), lineWidth: 1)
+            }
         }
-        .padding(.vertical, 22)
         .frame(maxWidth: .infinity)
-        .background {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .fill(RadialGradient(colors: [SteppitTheme.orange.opacity(0.16), .clear], center: .top, startRadius: 10, endRadius: 290))
-                .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 30))
-                .overlay { RoundedRectangle(cornerRadius: 30).stroke(.white.opacity(0.07), lineWidth: 1) }
-        }
+        .accessibilityElement(children: .contain)
     }
 
-    
-    private var initialDataState: some View {
+        private var initialDataState: some View {
         VStack(spacing: 14) {
             if healthStore.isLoading {
                 ProgressView()
@@ -406,6 +456,27 @@ struct ContentView: View {
         .padding(18)
         .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 24))
         .overlay { RoundedRectangle(cornerRadius: 24).stroke(SteppitTheme.hairline, lineWidth: 1) }
+    }
+}
+
+private struct EnergyWave: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: 0, y: rect.height * 0.62))
+        path.addCurve(
+            to: CGPoint(x: rect.width * 0.52, y: rect.height * 0.54),
+            control1: CGPoint(x: rect.width * 0.18, y: rect.height * 0.02),
+            control2: CGPoint(x: rect.width * 0.31, y: rect.height * 1.08)
+        )
+        path.addCurve(
+            to: CGPoint(x: rect.width, y: rect.height * 0.43),
+            control1: CGPoint(x: rect.width * 0.72, y: rect.height * 0.05),
+            control2: CGPoint(x: rect.width * 0.84, y: rect.height * 0.90)
+        )
+        path.addLine(to: CGPoint(x: rect.width, y: rect.height))
+        path.addLine(to: CGPoint(x: 0, y: rect.height))
+        path.closeSubpath()
+        return path
     }
 }
 
