@@ -463,7 +463,7 @@ struct HistoryView: View {
                         Capsule().fill(.white.opacity(0.07))
                         Capsule()
                             .fill(SteppitTheme.warmGradient)
-                            .frame(width: geometry.size.width * min(trend.recentAverage / max(trend.previousAverage, trend.recentAverage, 1), 1))
+                            .frame(width: geometry.size.width * min(trend.recentAverage / max(max(trend.previousAverage, trend.recentAverage), 1), 1))
                     }
                 }
                 .frame(height: 7)
