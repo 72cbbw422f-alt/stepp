@@ -50,6 +50,10 @@ struct ContentView: View {
             guard newPhase == .active, !healthStore.isLoading else { return }
             Task { await healthStore.refreshAll() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            guard !healthStore.isLoading else { return }
+            Task { await healthStore.refreshAll() }
+        }
         .preferredColorScheme(.dark)
     }
 
