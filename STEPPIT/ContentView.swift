@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var healthStore: StepHealthStore
     @Environment(\.dailyStepGoal) private var dailyStepGoal
+    @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab = 0
     @State private var showingGoalEditor = false
 
@@ -22,7 +23,9 @@ struct ContentView: View {
     private var projectedDailySteps: Int? {
         let calendar = Calendar.current
         let now = Date()
-        guard let interval = calendar.dateInterval(of: .day, for: now) else { return nil }
+        guard let lastUpdated = healthStore.lastUpdated,
+              calendar.isDateInToday(lastUpdated),
+              let interval = calendar.dateInterval(of: .day, for: now) else { return nil }
         let elapsed = now.timeIntervalSince(interval.start)
         let duration = interval.duration
         guard elapsed >= 15 * 60, duration > 0 else { return nil }
@@ -42,6 +45,10 @@ struct ContentView: View {
             } else {
                 await healthStore.refreshAll()
             }
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            guard newPhase == .active, !healthStore.isLoading else { return }
+            Task { await healthStore.refreshAll() }
         }
         .preferredColorScheme(.dark)
     }
