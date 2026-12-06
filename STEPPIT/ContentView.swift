@@ -273,7 +273,8 @@ struct HistoryView: View {
 
     private var averageSteps: Int {
         guard !healthStore.history.isEmpty else { return 0 }
-        return Int((healthStore.history.reduce(0) { $0 + $1.steps } / Double(healthStore.history.count)).rounded())
+        let total = healthStore.history.reduce(0) { $0 + $1.steps }
+        return Int((total / Double(healthStore.history.count)).rounded())
     }
 
     private var bestDay: DailyStepTotal? {
@@ -282,6 +283,30 @@ struct HistoryView: View {
 
     private var goalDays: Int {
         healthStore.history.filter { $0.steps >= Double(dailyStepGoal.wrappedValue) }.count
+    }
+
+    private var weekComparison: (current: Double, previous: Double, elapsedDays: Int)? {
+        let calendar = Calendar.current
+        let now = Date()
+        guard let currentInterval = calendar.dateInterval(of: .weekOfYear, for: now),
+              let previousStart = calendar.date(byAdding: .day, value: -7, to: currentInterval.start) else {
+            return nil
+        }
+        let currentStart = currentInterval.start
+        let today = calendar.startOfDay(for: now)
+        let elapsedDays = (calendar.dateComponents([.day], from: currentStart, to: today).day ?? 0) + 1
+        let previousEnd = calendar.date(byAdding: .day, value: elapsedDays, to: previousStart) ?? previousStart
+
+        let currentValues = healthStore.history.filter {
+            $0.date >= currentStart && $0.date <= today
+        }
+        let previousValues = healthStore.history.filter {
+            $0.date >= previousStart && $0.date < previousEnd
+        }
+        guard currentValues.count == elapsedDays, previousValues.count == elapsedDays else { return nil }
+        let currentTotal = currentValues.reduce(0) { $0 + $1.steps }
+        let previousTotal = previousValues.reduce(0) { $0 + $1.steps }
+        return (currentTotal, previousTotal, elapsedDays)
     }
 
     var body: some View {
@@ -296,6 +321,10 @@ struct HistoryView: View {
                         HStack(spacing: 10) {
                             HistoryStatTile(title: "SNITT / DAG", value: averageSteps.formatted(), symbol: "chart.line.uptrend.xyaxis")
                             HistoryStatTile(title: "DAGAR MED MÅL", value: "\(goalDays) av \(healthStore.history.count)", symbol: "target")
+                        }
+
+                        if let comparison = weekComparison {
+                            weekComparisonCard(comparison)
                         }
 
                         if let bestDay {
@@ -361,6 +390,65 @@ struct HistoryView: View {
                 }
             }
         }
+    }
+
+    private func weekComparisonCard(_ comparison: (current: Double, previous: Double, elapsedDays: Int)) -> some View {
+        let difference = comparison.current - comparison.previous
+        let isAhead = difference >= 0
+        let differenceText = Int(abs(difference)).formatted() + (isAhead ? " fler steg" : " färre steg")
+        let percentage: String
+        if comparison.previous > 0 {
+            let value = Int(((difference / comparison.previous) * 100).rounded())
+            percentage = (value > 0 ? "+" : "") + "\(value) %"
+        } else {
+            percentage = "—"
+        }
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("VECKAN HITTILLS")
+                    .font(.system(size: 11, weight: .bold))
+                    .tracking(0.8)
+                    .foregroundStyle(SteppitTheme.mutedText)
+                Spacer()
+                Text("\(comparison.elapsedDays) av 7 dagar")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(SteppitTheme.mutedText)
+            }
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Denna vecka")
+                        .font(.caption)
+                        .foregroundStyle(SteppitTheme.mutedText)
+                    Text(Int(comparison.current).formatted())
+                        .font(.system(size: 23, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("Samma dagar förra veckan")
+                        .font(.caption)
+                        .foregroundStyle(SteppitTheme.mutedText)
+                    Text(Int(comparison.previous).formatted())
+                        .font(.system(size: 23, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.75))
+                }
+            }
+            HStack {
+                Image(systemName: isAhead ? "arrow.up.right.circle.fill" : "arrow.down.right.circle.fill")
+                    .foregroundStyle(isAhead ? SteppitTheme.amber : SteppitTheme.mutedText)
+                Text(differenceText)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white)
+                Spacer()
+                Text(percentage)
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(isAhead ? SteppitTheme.amber : .white)
+            }
+        }
+        .padding(17)
+        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 20))
+        .overlay { RoundedRectangle(cornerRadius: 20).stroke(SteppitTheme.hairline, lineWidth: 1) }
     }
 }
 
