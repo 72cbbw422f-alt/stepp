@@ -707,10 +707,14 @@ struct HistoryView: View {
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(SteppitTheme.mutedText)
                 Spacer()
-                if let best = weekdayAverages.max(by: { $0.average < $1.average }) {
+                if recordedDays > 0, let best = weekdayAverages.max(by: { $0.average < $1.average }) {
                     Text("\(best.label) · \(Int(best.average.rounded()).formatted()) steg/dag")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(SteppitTheme.amber)
+                } else {
+                    Text("Inväntar registrerade steg")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(SteppitTheme.mutedText)
                 }
             }
             Text("Genomsnittet räknas på de senaste 30 kalenderdagarna, inklusive dagar utan registrerade steg.")
@@ -888,13 +892,15 @@ struct HistoryView: View {
     private func weekComparisonCard(_ comparison: (current: Double, previous: Double, elapsedDays: Int)) -> some View {
         let difference = comparison.current - comparison.previous
         let isAhead = difference >= 0
-        let differenceText = Int(abs(difference)).formatted() + (isAhead ? " fler steg" : " färre steg")
+        let differenceText = difference == 0
+            ? "Oförändrat"
+            : Int(abs(difference)).formatted() + (isAhead ? " fler steg" : " färre steg")
         let percentage: String
         if comparison.previous > 0 {
             let value = Int(((difference / comparison.previous) * 100).rounded())
             percentage = (value > 0 ? "+" : "") + "\(value) %"
         } else {
-            percentage = "—"
+            percentage = "Nytt underlag"
         }
 
         return VStack(alignment: .leading, spacing: 12) {
