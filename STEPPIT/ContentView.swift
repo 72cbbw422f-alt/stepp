@@ -327,6 +327,8 @@ struct HistoryView: View {
                             weekComparisonCard(comparison)
                         }
 
+                        historyChart
+
                         if let bestDay {
                             HStack(spacing: 12) {
                                 Image(systemName: "trophy.fill")
@@ -390,6 +392,44 @@ struct HistoryView: View {
                 }
             }
         }
+    }
+
+    private var historyChart: some View {
+        let maximum = max(healthStore.history.map(\.steps).max() ?? 1, 1)
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("STEG PER DAG")
+                .font(.system(size: 11, weight: .bold))
+                .tracking(0.8)
+                .foregroundStyle(SteppitTheme.mutedText)
+
+            HStack(alignment: .bottom, spacing: 5) {
+                ForEach(healthStore.history) { day in
+                    VStack(spacing: 6) {
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(day.steps >= Double(dailyStepGoal.wrappedValue)
+                                  ? AnyShapeStyle(SteppitTheme.warmGradient)
+                                  : AnyShapeStyle(SteppitTheme.amber.opacity(0.32)))
+                            .frame(width: 7, height: max(4, CGFloat(day.steps / maximum) * 76))
+                        Text(day.date.formatted(.dateTime.day()))
+                            .font(.system(size: 8, weight: .medium))
+                            .foregroundStyle(SteppitTheme.mutedText)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(day.date.formatted(date: .abbreviated, time: .omitted)), \(Int(day.steps)) steg")
+                }
+            }
+            HStack(spacing: 12) {
+                Label("Mål uppnått", systemImage: "circle.fill")
+                    .foregroundStyle(SteppitTheme.amber)
+                Label("Under mål", systemImage: "circle.fill")
+                    .foregroundStyle(SteppitTheme.mutedText)
+            }
+            .font(.system(size: 9, weight: .medium))
+        }
+        .padding(16)
+        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay { RoundedRectangle(cornerRadius: 18).stroke(SteppitTheme.hairline, lineWidth: 1) }
     }
 
     private func weekComparisonCard(_ comparison: (current: Double, previous: Double, elapsedDays: Int)) -> some View {
