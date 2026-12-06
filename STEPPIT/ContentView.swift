@@ -518,19 +518,26 @@ struct HistoryView: View {
     }
 
 
+    // Goal statistics use completed days only. Today's partial count must not
+    // lower the goal rate or prematurely break a consecutive-day streak.
+    private var completedHistory: [DailyStepTotal] {
+        let today = Calendar.current.startOfDay(for: Date())
+        return healthStore.history.filter { $0.date < today }
+    }
+
     private var goalDays: Int {
-        healthStore.history.filter { $0.steps >= Double(dailyStepGoal.wrappedValue) }.count
+        completedHistory.filter { $0.steps >= Double(dailyStepGoal.wrappedValue) }.count
     }
 
     private var goalRate: Int {
-        guard !healthStore.history.isEmpty else { return 0 }
-        return Int((Double(goalDays) / Double(healthStore.history.count) * 100).rounded())
+        guard !completedHistory.isEmpty else { return 0 }
+        return Int((Double(goalDays) / Double(completedHistory.count) * 100).rounded())
     }
 
     private var longestGoalStreak: Int {
         var longest = 0
         var current = 0
-        for day in healthStore.history {
+        for day in completedHistory {
             if day.steps >= Double(dailyStepGoal.wrappedValue) {
                 current += 1
                 longest = max(longest, current)
@@ -614,7 +621,7 @@ struct HistoryView: View {
                     if !healthStore.history.isEmpty {
                         HStack(spacing: 8) {
                             HistoryStatTile(title: "SNITT / DAG", value: averageSteps.formatted(), symbol: "chart.line.uptrend.xyaxis")
-                            HistoryStatTile(title: "MÅLDAGAR", value: "\(goalDays) av \(healthStore.history.count)", symbol: "target")
+                            HistoryStatTile(title: "MÅLDAGAR", value: "\(goalDays) av \(completedHistory.count)", symbol: "target")
                             HistoryStatTile(title: "MÅLUPPFYLLELSE", value: "\(goalRate) %", symbol: "percent")
                         }
 
