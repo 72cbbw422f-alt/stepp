@@ -37,6 +37,7 @@ struct ContentView: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 20) {
                     header
+                    healthStatusRow
                     progressCard
                     yesterdayComparison
                     metricsRow
@@ -84,6 +85,47 @@ struct ContentView: View {
                 GoalEditorView().presentationDetents([.medium])
             }
         }
+    }
+
+    private var healthStatusRow: some View {
+        HStack(spacing: 9) {
+            if healthStore.isLoading {
+                ProgressView()
+                    .tint(SteppitTheme.amber)
+                    .scaleEffect(0.82)
+                Text("Uppdaterar från Apple Hälsa…")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(SteppitTheme.mutedText)
+            } else {
+                Circle()
+                    .fill(healthStore.lastUpdated == nil ? SteppitTheme.mutedText : SteppitTheme.amber)
+                    .frame(width: 7, height: 7)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(healthStore.lastUpdated == nil ? "Väntar på hälsodata" : "Senast uppdaterad")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(SteppitTheme.mutedText)
+                    if let updated = healthStore.lastUpdated {
+                        Text(updated.formatted(date: .omitted, time: .shortened))
+                            .font(.system(size: 11, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.85))
+                    }
+                }
+            }
+            Spacer()
+            Button {
+                Task { await healthStore.refreshAll() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(SteppitTheme.amber)
+                    .padding(9)
+                    .background(SteppitTheme.amber.opacity(0.10), in: Circle())
+            }
+            .disabled(healthStore.isLoading)
+            .accessibilityLabel("Uppdatera hälsodata")
+        }
+        .padding(.horizontal, 3)
+        .accessibilityElement(children: .contain)
     }
 
     private var progressCard: some View {
