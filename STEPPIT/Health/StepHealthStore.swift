@@ -11,6 +11,7 @@ struct DailyStepTotal: Identifiable {
 @MainActor
 final class StepHealthStore: ObservableObject {
     @Published private(set) var todaySteps: Double = 0
+    @Published private(set) var yesterdaySteps: Double = 0
     @Published private(set) var todayDistanceMeters: Double = 0
     @Published private(set) var todayActiveEnergy: Double = 0
     @Published private(set) var todayExerciseMinutes: Double = 0
@@ -49,16 +50,21 @@ final class StepHealthStore: ObservableObject {
         defer { isLoading = false }
 
         let now = Date()
-        let start = Calendar.current.startOfDay(for: now)
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: now, options: .strictStartDate)
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: now)
+        guard let yesterdayStart = calendar.date(byAdding: .day, value: -1, to: start) else { return }
+        let todayPredicate = HKQuery.predicateForSamples(withStart: start, end: now, options: .strictStartDate)
+        let yesterdayPredicate = HKQuery.predicateForSamples(withStart: yesterdayStart, end: start, options: .strictStartDate)
 
         do {
-            async let stepValue = sum(steps, predicate: predicate, unit: .count())
-            async let distanceValue = sum(distance, predicate: predicate, unit: .meter())
-            async let energyValue = sum(energy, predicate: predicate, unit: .kilocalorie())
-            async let exerciseValue = sum(exercise, predicate: predicate, unit: .minute())
+            async let stepValue = sum(steps, predicate: todayPredicate, unit: .count())
+            async let yesterdayValue = sum(steps, predicate: yesterdayPredicate, unit: .count())
+            async let distanceValue = sum(distance, predicate: todayPredicate, unit: .meter())
+            async let energyValue = sum(energy, predicate: todayPredicate, unit: .kilocalorie())
+            async let exerciseValue = sum(exercise, predicate: todayPredicate, unit: .minute())
 
             todaySteps = try await stepValue
+            yesterdaySteps = try await yesterdayValue
             todayDistanceMeters = try await distanceValue
             todayActiveEnergy = try await energyValue
             todayExerciseMinutes = try await exerciseValue
