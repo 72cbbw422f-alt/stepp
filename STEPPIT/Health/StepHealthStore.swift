@@ -53,9 +53,17 @@ final class StepHealthStore: ObservableObject {
         let now = Date()
         let calendar = Calendar.current
         let start = calendar.startOfDay(for: now)
-        guard let yesterdayStart = calendar.date(byAdding: .day, value: -1, to: start) else { return }
+        guard let yesterdayStart = calendar.date(byAdding: .day, value: -1, to: start),
+              let sameTimeYesterday = calendar.date(byAdding: .day, value: -1, to: now) else { return }
         let todayPredicate = HKQuery.predicateForSamples(withStart: start, end: now, options: .strictStartDate)
-        let yesterdayPredicate = HKQuery.predicateForSamples(withStart: yesterdayStart, end: start, options: .strictStartDate)
+        // Compare equal elapsed portions of the two days, not today's partial total
+        // against all of yesterday. Calendar arithmetic preserves local clock time
+        // across daylight-saving transitions.
+        let yesterdayPredicate = HKQuery.predicateForSamples(
+            withStart: yesterdayStart,
+            end: sameTimeYesterday,
+            options: .strictStartDate
+        )
 
         do {
             async let stepValue = sum(steps, predicate: todayPredicate, unit: .count())
