@@ -144,7 +144,7 @@ struct ContentView: View {
         let differenceText = absoluteDifference + " steg " + directionWord + " hittills"
         let percentageText: String
         if healthStore.yesterdaySteps > 0 {
-            let percentage = Int((yesterdayDifference / healthStore.yesterdaySteps) * 100).rounded()
+            let percentage = Int(((yesterdayDifference / healthStore.yesterdaySteps) * 100).rounded())
             percentageText = String(percentage) + " %"
         } else {
             percentageText = "—"
