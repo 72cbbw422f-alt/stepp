@@ -504,11 +504,14 @@ struct HistoryView: View {
     }
 
     private var halfPeriodComparison: (first: Double, second: Double, difference: Double, percent: Int)? {
-        guard healthStore.history.count == 30 else { return nil }
-        let firstHalf = healthStore.history.prefix(15)
-        let secondHalf = healthStore.history.suffix(15)
-        let firstAverage = firstHalf.reduce(0) { $0 + $1.steps } / 15
-        let secondAverage = secondHalf.reduce(0) { $0 + $1.steps } / 15
+        // Exclude today's incomplete total and compare two equal seven-day periods.
+        guard healthStore.history.count >= 15 else { return nil }
+        let completedDays = Array(healthStore.history.dropLast())
+        let firstWeek = completedDays.suffix(14).prefix(7)
+        let secondWeek = completedDays.suffix(7)
+        guard firstWeek.count == 7, secondWeek.count == 7 else { return nil }
+        let firstAverage = firstWeek.reduce(0) { $0 + $1.steps } / 7
+        let secondAverage = secondWeek.reduce(0) { $0 + $1.steps } / 7
         let difference = secondAverage - firstAverage
         let percent = firstAverage > 0 ? Int((difference / firstAverage * 100).rounded()) : 0
         return (firstAverage, secondAverage, difference, percent)
@@ -564,11 +567,15 @@ struct HistoryView: View {
         }
         let currentStart = currentInterval.start
         let today = calendar.startOfDay(for: now)
-        let elapsedDays = (calendar.dateComponents([.day], from: currentStart, to: today).day ?? 0) + 1
-        let previousEnd = calendar.date(byAdding: .day, value: elapsedDays, to: previousStart) ?? previousStart
+        // Compare only complete days so today's partial count cannot distort the result.
+        let elapsedDays = calendar.dateComponents([.day], from: currentStart, to: today).day ?? 0
+        guard elapsedDays > 0,
+              let previousEnd = calendar.date(byAdding: .day, value: elapsedDays, to: previousStart) else {
+            return nil
+        }
 
         let currentValues = healthStore.history.filter {
-            $0.date >= currentStart && $0.date <= today
+            $0.date >= currentStart && $0.date < today
         }
         let previousValues = healthStore.history.filter {
             $0.date >= previousStart && $0.date < previousEnd
@@ -825,13 +832,13 @@ struct HistoryView: View {
             ? (comparison.percent > 0 ? "+" : "") + "\(comparison.percent) %"
             : "Nytt underlag"
         return VStack(alignment: .leading, spacing: 12) {
-            Text("FÖRSTA HALVAN MOT ANDRA HALVAN")
+            Text("FÖRSTA VECKAN MOT SENASTE VECKAN")
                 .font(.system(size: 11, weight: .bold))
                 .tracking(0.7)
                 .foregroundStyle(SteppitTheme.mutedText)
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Dag 1–15")
+                    Text("Tidigare 7 dagar")
                         .font(.system(size: 10))
                         .foregroundStyle(SteppitTheme.mutedText)
                     Text(Int(comparison.first.rounded()).formatted())
@@ -847,7 +854,7 @@ struct HistoryView: View {
                     .foregroundStyle(SteppitTheme.amber)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
-                    Text("Dag 16–30")
+                    Text("Senaste 7 dagar")
                         .font(.system(size: 10))
                         .foregroundStyle(SteppitTheme.mutedText)
                     Text(Int(comparison.second.rounded()).formatted())
@@ -867,7 +874,7 @@ struct HistoryView: View {
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(improved ? SteppitTheme.amber : .white)
             }
-            Text("Jämförelsen visar genomsnittliga steg per dag i respektive 15-dagarsperiod.")
+            Text("Jämförelsen visar genomsnittliga steg per dag i två perioder med sju hela dagar. Dagens ofullständiga data räknas inte med.")
                 .font(.system(size: 10))
                 .foregroundStyle(SteppitTheme.mutedText)
         }
@@ -1003,7 +1010,7 @@ struct HistoryView: View {
                     .tracking(0.8)
                     .foregroundStyle(SteppitTheme.mutedText)
                 Spacer()
-                Text("\(comparison.elapsedDays) av 7 dagar")
+                Text("\(comparison.elapsedDays) hela dagar")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(SteppitTheme.mutedText)
             }
