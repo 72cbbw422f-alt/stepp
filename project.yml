@@ -9,6 +9,8 @@ settings:
     SWIFT_VERSION: "5.9"
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleLightContent
     INFOPLIST_KEY_NSHealthShareUsageDescription: "STEPPIT läser dina steg och aktivitetsvärden från Apple Hälsa för att visa din dagliga aktivitet och historik."
     INFOPLIST_KEY_CFBundleDisplayName: "Steppit"
     INFOPLIST_KEY_UIUserInterfaceStyle: "Dark"
