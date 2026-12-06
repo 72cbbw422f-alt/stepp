@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import Combine
 
 @MainActor
 final class StepHealthStore: ObservableObject {
@@ -11,17 +12,15 @@ final class StepHealthStore: ObservableObject {
     @Published private(set) var errorMessage: String?
 
     private let healthStore = HKHealthStore()
-    private let stepType = HKQuantityType.quantityType(forIdentifier: .stepCount)!
+    private let stepType = HKObjectType.quantityType(forIdentifier: .stepCount)!
 
     func requestAccessAndRefresh() async {
         guard isAvailable else {
             errorMessage = "Apple Hälsa är inte tillgängligt på den här enheten."
             return
         }
-
         isLoading = true
         defer { isLoading = false }
-
         do {
             try await healthStore.requestAuthorization(toShare: [], read: [stepType])
             authorizationRequested = true
@@ -33,25 +32,12 @@ final class StepHealthStore: ObservableObject {
 
     func refreshToday() async {
         guard isAvailable else { return }
-
         isLoading = true
         defer { isLoading = false }
-
-        let calendar = Calendar.current
-        let start = calendar.startOfDay(for: Date())
-        let predicate = HKQuery.predicateForSamples(
-            withStart: start,
-            end: Date(),
-            options: .strictStartDate
-        )
-
+        let start = Calendar.current.startOfDay(for: Date())
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: Date(), options: .strictStartDate)
         do {
-            let total = try await cumulativeSum(
-                for: stepType,
-                predicate: predicate,
-                interval: DateComponents(day: 1)
-            )
-            todaySteps = total
+            todaySteps = try await cumulativeSum(for: stepType, predicate: predicate)
             lastUpdated = Date()
             errorMessage = nil
         } catch {
@@ -59,25 +45,14 @@ final class StepHealthStore: ObservableObject {
         }
     }
 
-    private func cumulativeSum(
-        for quantityType: HKQuantityType,
-        predicate: NSPredicate,
-        interval: DateComponents
-    ) async throws -> Double {
-        try await withCheckedThrowingContinuation { continuation in
-            let query = HKStatisticsQuery(
-                quantityType: quantityType,
-                quantitySamplePredicate: predicate,
-                options: .cumulativeSum
-            ) { _, statistics, error in
+    private func cumulativeSum(for quantityType: HKQuantityType, predicate: NSPredicate) async throws -> Double {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Double, Error>) in
+            let query = HKStatisticsQuery(quantityType: quantityType, quantitySamplePredicate: predicate, options: .cumulativeSum) { _, statistics, error in
                 if let error {
                     continuation.resume(throwing: error)
                     return
                 }
-
-                let total = statistics?
-                    .sumQuantity()?
-                    .doubleValue(for: .count()) ?? 0
+                let total = statistics?.sumQuantity()?.doubleValue(for: .count()) ?? 0
                 continuation.resume(returning: total)
             }
             healthStore.execute(query)
