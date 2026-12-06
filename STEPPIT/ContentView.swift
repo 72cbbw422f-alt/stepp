@@ -406,7 +406,10 @@ struct HistoryView: View {
     }
 
     private var bestDay: DailyStepTotal? {
-        healthStore.history.max { $0.steps < $1.steps }
+        // A zero-only period has no meaningful "best day".
+        healthStore.history
+            .filter { $0.steps > 0 }
+            .max { $0.steps < $1.steps }
     }
 
     private var periodTotalSteps: Int {
@@ -514,6 +517,23 @@ struct HistoryView: View {
                     Text("Senaste 30 dagarna")
                         .font(.title2.bold())
                         .foregroundStyle(.white)
+
+                    if !healthStore.history.isEmpty && recordedDays == 0 {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Label("Inga steg registrerade i perioden", systemImage: "info.circle")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(SteppitTheme.amber)
+                            Text("Apple Hälsa har inte lämnat några steg för de senaste 30 dagarna. Det betyder inte säkert att du varit inaktiv. Om du förväntar dig data, kontrollera STEPPITs åtkomst till Steg i Inställningar > Hälsa.")
+                                .font(.system(size: 11))
+                                .foregroundStyle(SteppitTheme.mutedText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay { RoundedRectangle(cornerRadius: 16).stroke(SteppitTheme.hairline, lineWidth: 1) }
+                        .accessibilityElement(children: .combine)
+                    }
 
                     if !healthStore.history.isEmpty {
                         HStack(spacing: 8) {
