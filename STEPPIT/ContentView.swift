@@ -258,24 +258,81 @@ struct GoalEditorView: View {
 
 struct HistoryView: View {
     @EnvironmentObject private var healthStore: StepHealthStore
+    @Environment(\.dailyStepGoal) private var dailyStepGoal
+
+    private var averageSteps: Int {
+        guard !healthStore.week.isEmpty else { return 0 }
+        return Int((healthStore.week.reduce(0) { $0 + $1.steps } / Double(healthStore.week.count)).rounded())
+    }
+
+    private var bestDay: DailyStepTotal? {
+        healthStore.week.max { $0.steps < $1.steps }
+    }
+
+    private var goalDays: Int {
+        healthStore.week.filter { $0.steps >= Double(dailyStepGoal.wrappedValue) }.count
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("Senaste 7 dagarna").font(.title2.bold()).foregroundStyle(.white)
+                    Text("Senaste 7 dagarna")
+                        .font(.title2.bold())
+                        .foregroundStyle(.white)
+
+                    if !healthStore.week.isEmpty {
+                        HStack(spacing: 10) {
+                            HistoryStatTile(title: "SNITT / DAG", value: averageSteps.formatted(), symbol: "chart.line.uptrend.xyaxis")
+                            HistoryStatTile(title: "DAGAR MED MÅL", value: "\(goalDays) av 7", symbol: "target")
+                        }
+
+                        if let bestDay {
+                            HStack(spacing: 12) {
+                                Image(systemName: "trophy.fill")
+                                    .font(.system(size: 21))
+                                    .foregroundStyle(SteppitTheme.amber)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Veckans bästa dag")
+                                        .font(.system(size: 12, weight: .medium))
+                                        .foregroundStyle(SteppitTheme.mutedText)
+                                    Text(bestDay.date.formatted(.dateTime.weekday(.wide)) + " · " + Int(bestDay.steps).formatted() + " steg")
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundStyle(.white)
+                                }
+                                Spacer()
+                            }
+                            .padding(16)
+                            .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                        }
+                    }
+
                     ForEach(healthStore.week.reversed()) { day in
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(day.date.formatted(.dateTime.weekday(.wide))).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                                Text(day.date.formatted(date: .abbreviated, time: .omitted)).font(.caption).foregroundStyle(SteppitTheme.mutedText)
+                                Text(day.date.formatted(.dateTime.weekday(.wide)))
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                Text(day.date.formatted(date: .abbreviated, time: .omitted))
+                                    .font(.caption)
+                                    .foregroundStyle(SteppitTheme.mutedText)
                             }
                             Spacer()
-                            Text(Int(day.steps).formatted() + " steg").font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(SteppitTheme.amber)
+                            VStack(alignment: .trailing, spacing: 4) {
+                                Text(Int(day.steps).formatted() + " steg")
+                                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(SteppitTheme.amber)
+                                if day.steps >= Double(dailyStepGoal.wrappedValue) {
+                                    Label("Mål uppnått", systemImage: "checkmark.circle.fill")
+                                        .font(.system(size: 10, weight: .medium))
+                                        .foregroundStyle(SteppitTheme.mutedText)
+                                }
+                            }
                         }
                         .padding(16)
                         .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 17))
                     }
+
                     if healthStore.week.isEmpty {
                         ContentUnavailableView("Ingen historik ännu", systemImage: "figure.walk", description: Text("När STEPPIT får läsa dina steg från Apple Hälsa visas de här."))
                             .padding(.top, 24)
@@ -293,5 +350,32 @@ struct HistoryView: View {
                 }
             }
         }
+    }
+}
+
+private struct HistoryStatTile: View {
+    let title: String
+    let value: String
+    let symbol: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(SteppitTheme.amber)
+            Text(value)
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(title)
+                .font(.system(size: 9, weight: .bold))
+                .tracking(0.5)
+                .foregroundStyle(SteppitTheme.mutedText)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(15)
+        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay { RoundedRectangle(cornerRadius: 18).stroke(SteppitTheme.hairline, lineWidth: 1) }
     }
 }
