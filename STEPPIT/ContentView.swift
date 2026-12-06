@@ -285,6 +285,11 @@ struct HistoryView: View {
         healthStore.history.filter { $0.steps >= Double(dailyStepGoal.wrappedValue) }.count
     }
 
+    private var goalRate: Int {
+        guard !healthStore.history.isEmpty else { return 0 }
+        return Int((Double(goalDays) / Double(healthStore.history.count) * 100).rounded())
+    }
+
     private var weekComparison: (current: Double, previous: Double, elapsedDays: Int)? {
         let calendar = Calendar.current
         let now = Date()
@@ -318,9 +323,10 @@ struct HistoryView: View {
                         .foregroundStyle(.white)
 
                     if !healthStore.history.isEmpty {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 8) {
                             HistoryStatTile(title: "SNITT / DAG", value: averageSteps.formatted(), symbol: "chart.line.uptrend.xyaxis")
-                            HistoryStatTile(title: "DAGAR MED MÅL", value: "\(goalDays) av \(healthStore.history.count)", symbol: "target")
+                            HistoryStatTile(title: "MÅLDAGAR", value: "\(goalDays) av \(healthStore.history.count)", symbol: "target")
+                            HistoryStatTile(title: "MÅLUPPFYLLELSE", value: "\(goalRate) %", symbol: "percent")
                         }
 
                         if let comparison = weekComparison {
