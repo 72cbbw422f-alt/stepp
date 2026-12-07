@@ -289,7 +289,7 @@ struct ContentView: View {
     }
 
     private var initialDataState: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 11) {
             if healthStore.isLoading {
                 ProgressView()
                     .controlSize(.large)
@@ -297,19 +297,19 @@ struct ContentView: View {
                 Text("Hämtar dina hälsodata")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(.white)
-                Text("STEPPIT läser in steg, aktivitet och historik från Apple Hälsa. Dina värden visas så snart hämtningen är klar.")
+                Text("Steg, aktivitet och historik hämtas från Apple Hälsa.")
                     .font(.system(size: 12))
                     .foregroundStyle(SteppitTheme.mutedText)
                     .multilineTextAlignment(.center)
             } else {
                 Image(systemName: "heart.text.square")
-                    .font(.system(size: 30, weight: .medium))
+                    .font(.system(size: 26, weight: .medium))
                     .foregroundStyle(SteppitTheme.amber)
                 Text("Hälsodata kunde inte hämtas")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.white)
-                Text(healthStore.errorMessage ?? "Kontrollera anslutningen till Apple Hälsa och försök igen.")
-                    .font(.system(size: 12))
+                Text(healthStore.errorMessage ?? "Kontrollera åtkomsten i Apple Hälsa och försök igen.")
+                    .font(.system(size: 11))
                     .foregroundStyle(SteppitTheme.mutedText)
                     .multilineTextAlignment(.center)
                 Button {
@@ -332,14 +332,15 @@ struct ContentView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 34)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24))
-        .background(Color(red: 0.15, green: 0.065, blue: 0.035).opacity(0.58), in: RoundedRectangle(cornerRadius: 24))
+        .padding(.horizontal, 20)
+        .padding(.vertical, 20)
+        .background(.ultraThinMaterial.opacity(0.72), in: RoundedRectangle(cornerRadius: 22))
+        .background(Color(red: 0.15, green: 0.065, blue: 0.035).opacity(0.34), in: RoundedRectangle(cornerRadius: 22))
         .overlay {
-            RoundedRectangle(cornerRadius: 24)
-                .stroke(.white.opacity(0.13), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 22)
+                .stroke(.white.opacity(0.14), lineWidth: 1)
         }
+        .shadow(color: .black.opacity(0.22), radius: 18, y: 9)
         .accessibilityElement(children: .contain)
     }
 
