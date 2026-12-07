@@ -116,23 +116,23 @@ struct ContentView: View {
                         VStack(spacing: 15) {
                             header
                             healthStatusRow
+                            progressCard
                             if healthStore.lastUpdated == nil {
                                 initialDataState
-                            } else {
-                                progressCard
-                                if healthStore.todaySteps == 0 { noStepDataNotice }
-                                metricsRow
-                                weekPreview
-                                dailyPaceCard
-                                yesterdayComparison
-                                if let message = healthStore.errorMessage {
-                                    Label(message, systemImage: "info.circle")
-                                        .font(.footnote)
-                                        .foregroundStyle(SteppitTheme.mutedText)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .padding(14)
-                                        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
-                                }
+                            } else if healthStore.todaySteps == 0 {
+                                noStepDataNotice
+                            }
+                            metricsRow
+                            weekPreview
+                            dailyPaceCard
+                            yesterdayComparison
+                            if let message = healthStore.errorMessage, healthStore.lastUpdated != nil {
+                                Label(message, systemImage: "info.circle")
+                                    .font(.footnote)
+                                    .foregroundStyle(SteppitTheme.mutedText)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(14)
+                                    .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
                             }
                         }
                         .padding(.horizontal, 18)
@@ -282,8 +282,29 @@ struct ContentView: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 300)
+            .frame(height: 274)
             .padding(.top, 4)
+
+            ZStack {
+                EnergyWave()
+                    .fill(
+                        LinearGradient(
+                            colors: [SteppitTheme.orange.opacity(0.30), SteppitTheme.orange.opacity(0.02)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                EnergyWave()
+                    .stroke(SteppitTheme.amber.opacity(0.95), lineWidth: 1.8)
+                    .shadow(color: SteppitTheme.orange.opacity(0.9), radius: 9)
+                EnergyWave()
+                    .stroke(Color(red: 1, green: 0.72, blue: 0.28).opacity(0.6), lineWidth: 1)
+                    .scaleEffect(x: 1, y: 0.72)
+                    .offset(y: 12)
+            }
+            .frame(height: 82)
+            .padding(.horizontal, -10)
+            .padding(.top, -2)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
