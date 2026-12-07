@@ -85,63 +85,65 @@ struct ContentView: View {
     }
 
     private var dashboard: some View {
-        ZStack {
-            SteppitTheme.background
-                .ignoresSafeArea()
+        GeometryReader { geometry in
+            ZStack {
+                SteppitTheme.background
+                    .ignoresSafeArea()
 
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 15) {
-                    header
-                    healthStatusRow
-                    progressCard
-                    if healthStore.lastUpdated == nil {
-                        initialDataState
-                    } else if healthStore.todaySteps == 0 {
-                        noStepDataNotice
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 15) {
+                        header
+                        healthStatusRow
+                        progressCard
+                        if healthStore.lastUpdated == nil {
+                            initialDataState
+                        } else if healthStore.todaySteps == 0 {
+                            noStepDataNotice
+                        }
+                        metricsRow
+                        weekPreview
+                        dailyPaceCard
+                        yesterdayComparison
+                        if let message = healthStore.errorMessage, healthStore.lastUpdated != nil {
+                            Label(message, systemImage: "info.circle")
+                                .font(.footnote)
+                                .foregroundStyle(SteppitTheme.mutedText)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(14)
+                                .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+                        }
                     }
-                    metricsRow
-                    weekPreview
-                    dailyPaceCard
-                    yesterdayComparison
-                    if let message = healthStore.errorMessage, healthStore.lastUpdated != nil {
-                        Label(message, systemImage: "info.circle")
-                            .font(.footnote)
-                            .foregroundStyle(SteppitTheme.mutedText)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(14)
-                            .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
-                    }
+                    .padding(.horizontal, 18)
+                    .padding(.top, max(geometry.safeAreaInsets.top, 0) + 10)
+                    .padding(.bottom, 104)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 58)
-                .padding(.bottom, 104)
-                .frame(maxWidth: .infinity)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .refreshable { await healthStore.refreshAll() }
-            .background {
-                ZStack {
-                    if let sunsetBackground {
-                        sunsetBackground
-                            .resizable()
-                            .interpolation(.high)
-                            .antialiased(true)
-                            .scaledToFill()
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .clipped()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .refreshable { await healthStore.refreshAll() }
+                .background {
+                    ZStack {
+                        if let sunsetBackground {
+                            sunsetBackground
+                                .resizable()
+                                .interpolation(.high)
+                                .antialiased(true)
+                                .scaledToFill()
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .clipped()
+                        }
+                        LinearGradient(
+                            stops: [
+                                .init(color: .black.opacity(0.24), location: 0),
+                                .init(color: .black.opacity(0.08), location: 0.34),
+                                .init(color: SteppitTheme.background.opacity(0.82), location: 0.72),
+                                .init(color: SteppitTheme.background, location: 1)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
                     }
-                    LinearGradient(
-                        stops: [
-                            .init(color: .black.opacity(0.24), location: 0),
-                            .init(color: .black.opacity(0.08), location: 0.34),
-                            .init(color: SteppitTheme.background.opacity(0.82), location: 0.72),
-                            .init(color: SteppitTheme.background, location: 1)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
+                    .ignoresSafeArea()
                 }
-                .ignoresSafeArea()
             }
         }
     }
