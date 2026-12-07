@@ -253,9 +253,10 @@ struct ContentView: View {
                     .shadow(color: SteppitTheme.orange.opacity(0.45), radius: 25)
 
                 VStack(spacing: 5) {
-                    Image(systemName: "figure.walk")
-                        .font(.system(size: 26, weight: .semibold))
+                    Image(systemName: "shoeprints.fill")
+                        .font(.system(size: 29, weight: .semibold))
                         .foregroundStyle(SteppitTheme.amber)
+                        .shadow(color: SteppitTheme.orange.opacity(0.7), radius: 11)
                         .shadow(color: SteppitTheme.orange, radius: 12)
                     Text("Dagens steg")
                         .font(.system(size: 13, weight: .medium))
