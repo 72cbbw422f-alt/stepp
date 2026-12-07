@@ -72,10 +72,16 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
     }
 
-    private var sunsetBackground: Image? {
+    // Decode the large full-screen background once. Re-decoding it whenever
+    // HealthKit publishes a new value can cause avoidable memory and render pressure.
+    private static let cachedSunsetBackground: Image? = {
         guard let url = Bundle.main.url(forResource: "SunsetEnergy", withExtension: "jpg"),
               let image = UIImage(contentsOfFile: url.path) else { return nil }
         return Image(uiImage: image)
+    }()
+
+    private var sunsetBackground: Image? {
+        Self.cachedSunsetBackground
     }
 
     private var dashboard: some View {
