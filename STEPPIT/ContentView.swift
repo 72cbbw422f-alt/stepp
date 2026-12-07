@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     @EnvironmentObject private var healthStore: StepHealthStore
@@ -71,14 +72,30 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
     }
 
+    private var sunsetBackground: Image? {
+        guard let url = Bundle.main.url(forResource: "SunsetEnergy", withExtension: "jpg"),
+              let image = UIImage(contentsOfFile: url.path) else { return nil }
+        return Image(uiImage: image)
+    }
+
     private var dashboard: some View {
         NavigationStack {
             GeometryReader { geometry in
                 ZStack(alignment: .top) {
                     SteppitTheme.background.ignoresSafeArea()
-                    Image("SunsetEnergy")
-                        .resizable()
-                        .scaledToFill()
+                    Group {
+                        if let sunsetBackground {
+                            sunsetBackground
+                                .resizable()
+                                .scaledToFill()
+                        } else {
+                            LinearGradient(
+                                colors: [Color(red: 0.38, green: 0.12, blue: 0.035), SteppitTheme.background],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        }
+                    }
                         .frame(width: geometry.size.width, height: geometry.size.height * 0.78, alignment: .top)
                         .clipped()
                         .overlay {
@@ -317,10 +334,11 @@ struct ContentView: View {
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 24)
         .padding(.vertical, 34)
-        .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 24))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24))
+        .background(Color(red: 0.15, green: 0.065, blue: 0.035).opacity(0.58), in: RoundedRectangle(cornerRadius: 24))
         .overlay {
             RoundedRectangle(cornerRadius: 24)
-                .stroke(SteppitTheme.hairline, lineWidth: 1)
+                .stroke(.white.opacity(0.13), lineWidth: 1)
         }
         .accessibilityElement(children: .contain)
     }
