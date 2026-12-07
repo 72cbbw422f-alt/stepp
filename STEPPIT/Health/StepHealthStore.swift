@@ -39,7 +39,7 @@ final class StepHealthStore: ObservableObject {
             authorizationRequested = true
             await refreshAll()
         } catch {
-            errorMessage = "Kunde inte ansluta till Apple Hälsa. Kontrollera behörigheterna och försök igen."
+            errorMessage = "Apple Hälsa: \(error.localizedDescription)"
         }
     }
 
@@ -92,7 +92,7 @@ final class StepHealthStore: ObservableObject {
             lastUpdated = Date()
             errorMessage = nil
         } catch {
-            errorMessage = "Vissa hälsodata kunde inte läsas. Kontrollera åtkomsten i Inställningar > Hälsa."
+            errorMessage = "Apple Hälsa: \(error.localizedDescription)"
         }
     }
 
