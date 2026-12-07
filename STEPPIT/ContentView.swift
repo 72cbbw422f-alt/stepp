@@ -85,52 +85,42 @@ struct ContentView: View {
     }
 
     private var dashboard: some View {
-        NavigationStack {
-            ZStack(alignment: .top) {
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 15) {
-                        // Fixed content spacer: the navigation bar is hidden and
-                        // this dashboard is rendered edge-to-edge inside a TabView.
-                        // Keep the header visibly below the iOS status indicators.
-                        Color.clear
-                            .frame(height: 58)
-                            .accessibilityHidden(true)
-                        header
-                        healthStatusRow
-                        progressCard
-                        if healthStore.lastUpdated == nil {
-                            initialDataState
-                        } else if healthStore.todaySteps == 0 {
-                            noStepDataNotice
-                        }
-                        metricsRow
-                        weekPreview
-                        dailyPaceCard
-                        yesterdayComparison
-                        if let message = healthStore.errorMessage, healthStore.lastUpdated != nil {
-                            Label(message, systemImage: "info.circle")
-                                .font(.footnote)
-                                .foregroundStyle(SteppitTheme.mutedText)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(14)
-                                .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
-                        }
+        ZStack {
+            SteppitTheme.background
+                .ignoresSafeArea()
+
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 15) {
+                    header
+                    healthStatusRow
+                    progressCard
+                    if healthStore.lastUpdated == nil {
+                        initialDataState
+                    } else if healthStore.todaySteps == 0 {
+                        noStepDataNotice
                     }
-                    .padding(.horizontal, 18)
-                    .padding(.top, 8)
-                    .padding(.bottom, 104)
-                    .frame(maxWidth: .infinity)
+                    metricsRow
+                    weekPreview
+                    dailyPaceCard
+                    yesterdayComparison
+                    if let message = healthStore.errorMessage, healthStore.lastUpdated != nil {
+                        Label(message, systemImage: "info.circle")
+                            .font(.footnote)
+                            .foregroundStyle(SteppitTheme.mutedText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(14)
+                            .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+                    }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .refreshable { await healthStore.refreshAll() }
+                .padding(.horizontal, 18)
+                .padding(.top, 58)
+                .padding(.bottom, 104)
+                .frame(maxWidth: .infinity)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // Keep the decorative image in the background layer only. Applying
-            // ignoresSafeArea to a sibling inside the ZStack can expand the
-            // stack's layout region and place scroll content behind the status bar.
+            .refreshable { await healthStore.refreshAll() }
             .background {
                 ZStack {
-                    SteppitTheme.background
                     if let sunsetBackground {
                         sunsetBackground
                             .resizable()
@@ -153,7 +143,6 @@ struct ContentView: View {
                 }
                 .ignoresSafeArea()
             }
-            .toolbar(.hidden, for: .navigationBar)
         }
     }
 
