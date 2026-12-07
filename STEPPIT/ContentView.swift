@@ -89,6 +89,12 @@ struct ContentView: View {
             ZStack(alignment: .top) {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 15) {
+                        // Fixed content spacer: the navigation bar is hidden and
+                        // this dashboard is rendered edge-to-edge inside a TabView.
+                        // Keep the header visibly below the iOS status indicators.
+                        Color.clear
+                            .frame(height: 58)
+                            .accessibilityHidden(true)
                         header
                         healthStatusRow
                         progressCard
@@ -116,7 +122,6 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .safeAreaPadding(.top, 48)
                 .refreshable { await healthStore.refreshAll() }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
