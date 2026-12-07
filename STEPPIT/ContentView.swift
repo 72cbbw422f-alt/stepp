@@ -116,6 +116,11 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Explicitly reserve the status-bar region. The hidden navigation
+                // bar otherwise lets the first dashboard row render underneath it.
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    Color.clear.frame(height: 44)
+                }
                 .refreshable { await healthStore.refreshAll() }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
