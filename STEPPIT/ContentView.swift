@@ -7,7 +7,6 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab = 0
     @State private var showingGoalEditor = false
-    @State private var waveShift = false
 
     private var progress: Double {
         guard dailyStepGoal.wrappedValue > 0 else { return 0 }
@@ -81,72 +80,73 @@ struct ContentView: View {
 
     private var dashboard: some View {
         NavigationStack {
-            GeometryReader { geometry in
-                ZStack(alignment: .top) {
-                    SteppitTheme.background.ignoresSafeArea()
-                    Group {
-                        if let sunsetBackground {
-                            sunsetBackground
-                                .resizable()
-                                .interpolation(.high)
-                                .antialiased(true)
-                                .scaledToFill()
-                        } else {
-                            LinearGradient(
-                                colors: [Color(red: 0.38, green: 0.12, blue: 0.035), SteppitTheme.background],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        }
-                    }
-                        .frame(width: geometry.size.width, height: geometry.size.height * 0.92, alignment: .top)
-                        .clipped()
-                        .overlay {
-                            LinearGradient(
-                                stops: [
-                                     .init(color: .black.opacity(0.24), location: 0),
-                                    .init(color: .black.opacity(0.08), location: 0.34),
-                                    .init(color: SteppitTheme.background.opacity(0.82), location: 0.72),
-                                    .init(color: SteppitTheme.background, location: 1)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        }
-                        .ignoresSafeArea(edges: .top)
+            ZStack(alignment: .top) {
+                SteppitTheme.background
+                    .ignoresSafeArea()
 
-                    ScrollView(showsIndicators: false) {
-                        VStack(spacing: 15) {
-                            header
-                            healthStatusRow
-                            progressCard
-                            if healthStore.lastUpdated == nil {
-                                initialDataState
-                            } else if healthStore.todaySteps == 0 {
-                                noStepDataNotice
-                            }
-                            metricsRow
-                            weekPreview
-                            dailyPaceCard
-                            yesterdayComparison
-                            if let message = healthStore.errorMessage, healthStore.lastUpdated != nil {
-                                Label(message, systemImage: "info.circle")
-                                    .font(.footnote)
-                                    .foregroundStyle(SteppitTheme.mutedText)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(14)
-                                    .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
-                            }
-                        }
-                        .padding(.horizontal, 18)
-                        .padding(.top, 8)
-                        .padding(.bottom, 104)
-                        .frame(minHeight: geometry.size.height, alignment: .top)
-                        .frame(maxWidth: .infinity)
+                Group {
+                    if let sunsetBackground {
+                        sunsetBackground
+                            .resizable()
+                            .interpolation(.high)
+                            .antialiased(true)
+                            .scaledToFill()
+                    } else {
+                        LinearGradient(
+                            colors: [Color(red: 0.38, green: 0.12, blue: 0.035), SteppitTheme.background],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
                     }
-                    .refreshable { await healthStore.refreshAll() }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
+                .overlay {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .black.opacity(0.24), location: 0),
+                            .init(color: .black.opacity(0.08), location: 0.34),
+                            .init(color: SteppitTheme.background.opacity(0.82), location: 0.72),
+                            .init(color: SteppitTheme.background, location: 1)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .ignoresSafeArea()
+
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 15) {
+                        header
+                        healthStatusRow
+                        progressCard
+                        if healthStore.lastUpdated == nil {
+                            initialDataState
+                        } else if healthStore.todaySteps == 0 {
+                            noStepDataNotice
+                        }
+                        metricsRow
+                        weekPreview
+                        dailyPaceCard
+                        yesterdayComparison
+                        if let message = healthStore.errorMessage, healthStore.lastUpdated != nil {
+                            Label(message, systemImage: "info.circle")
+                                .font(.footnote)
+                                .foregroundStyle(SteppitTheme.mutedText)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(14)
+                                .background(SteppitTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+                        }
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.top, 8)
+                    .padding(.bottom, 104)
+                    .frame(maxWidth: .infinity)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .refreshable { await healthStore.refreshAll() }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .toolbar(.hidden, for: .navigationBar)
         }
     }
@@ -301,20 +301,14 @@ struct ContentView: View {
                 EnergyWave()
                     .stroke(SteppitTheme.amber.opacity(0.95), lineWidth: 1.8)
                     .shadow(color: SteppitTheme.orange.opacity(0.95), radius: 12)
-                    .offset(x: waveShift ? 7 : -7)
                 EnergyWave()
                     .stroke(Color(red: 1, green: 0.72, blue: 0.28).opacity(0.68), lineWidth: 1)
                     .scaleEffect(x: 1, y: 0.72)
-                    .offset(x: waveShift ? -9 : 9, y: 12)
+                    .offset(y: 12)
             }
             .frame(height: 82)
             .padding(.horizontal, -10)
             .padding(.top, -2)
-            .onAppear {
-                withAnimation(.easeInOut(duration: 5).repeatForever(autoreverses: true)) {
-                    waveShift = true
-                }
-            }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
