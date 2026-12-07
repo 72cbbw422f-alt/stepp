@@ -87,6 +87,8 @@ struct ContentView: View {
                         if let sunsetBackground {
                             sunsetBackground
                                 .resizable()
+                                .interpolation(.high)
+                                .antialiased(true)
                                 .scaledToFill()
                         } else {
                             LinearGradient(
