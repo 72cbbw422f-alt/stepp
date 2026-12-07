@@ -100,7 +100,15 @@ final class StepHealthStore: ObservableObject {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Double, Error>) in
             let query = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: predicate, options: .cumulativeSum) { _, statistics, error in
                 if let error {
-                    continuation.resume(throwing: error)
+                    // HealthKit reports errorNoData when no samples match a valid
+                    // date predicate. For dashboard totals this is a real zero,
+                    // not a failed refresh.
+                    if let healthError = error as? HKError,
+                       healthError.code == .errorNoData {
+                        continuation.resume(returning: 0)
+                    } else {
+                        continuation.resume(throwing: error)
+                    }
                     return
                 }
                 continuation.resume(returning: statistics?.sumQuantity()?.doubleValue(for: unit) ?? 0)
@@ -128,7 +136,20 @@ final class StepHealthStore: ObservableObject {
             )
             query.initialResultsHandler = { _, collection, error in
                 if let error {
-                    continuation.resume(throwing: error)
+                    // An empty history interval is valid. Return a complete zero
+                    // series so the dashboard can render and explain the empty data.
+                    if let healthError = error as? HKError,
+                       healthError.code == .errorNoData {
+                        var emptyHistory: [DailyStepTotal] = []
+                        for offset in 0..<days {
+                            if let day = calendar.date(byAdding: .day, value: offset, to: start) {
+                                emptyHistory.append(DailyStepTotal(date: calendar.startOfDay(for: day), steps: 0))
+                            }
+                        }
+                        continuation.resume(returning: emptyHistory)
+                    } else {
+                        continuation.resume(throwing: error)
+                    }
                     return
                 }
                 var totalsByDay: [Date: Double] = [:]
