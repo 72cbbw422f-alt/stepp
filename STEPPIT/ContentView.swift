@@ -87,40 +87,6 @@ struct ContentView: View {
     private var dashboard: some View {
         NavigationStack {
             ZStack(alignment: .top) {
-                SteppitTheme.background
-                    .ignoresSafeArea()
-
-                Group {
-                    if let sunsetBackground {
-                        sunsetBackground
-                            .resizable()
-                            .interpolation(.high)
-                            .antialiased(true)
-                            .scaledToFill()
-                    } else {
-                        LinearGradient(
-                            colors: [Color(red: 0.38, green: 0.12, blue: 0.035), SteppitTheme.background],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
-                .overlay {
-                    LinearGradient(
-                        stops: [
-                            .init(color: .black.opacity(0.24), location: 0),
-                            .init(color: .black.opacity(0.08), location: 0.34),
-                            .init(color: SteppitTheme.background.opacity(0.82), location: 0.72),
-                            .init(color: SteppitTheme.background, location: 1)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-                .ignoresSafeArea()
-
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 15) {
                         header
@@ -145,9 +111,7 @@ struct ContentView: View {
                         }
                     }
                     .padding(.horizontal, 18)
-                    // The navigation bar is intentionally hidden, so reserve the
-                    // status-bar safe area explicitly for the dashboard header.
-                    .padding(.top, 104)
+                    .padding(.top, 8)
                     .padding(.bottom, 104)
                     .frame(maxWidth: .infinity)
                 }
@@ -155,6 +119,34 @@ struct ContentView: View {
                 .refreshable { await healthStore.refreshAll() }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Keep the decorative image in the background layer only. Applying
+            // ignoresSafeArea to a sibling inside the ZStack can expand the
+            // stack's layout region and place scroll content behind the status bar.
+            .background {
+                ZStack {
+                    SteppitTheme.background
+                    if let sunsetBackground {
+                        sunsetBackground
+                            .resizable()
+                            .interpolation(.high)
+                            .antialiased(true)
+                            .scaledToFill()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .clipped()
+                    }
+                    LinearGradient(
+                        stops: [
+                            .init(color: .black.opacity(0.24), location: 0),
+                            .init(color: .black.opacity(0.08), location: 0.34),
+                            .init(color: SteppitTheme.background.opacity(0.82), location: 0.72),
+                            .init(color: SteppitTheme.background, location: 1)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .ignoresSafeArea()
+            }
             .toolbar(.hidden, for: .navigationBar)
         }
     }
