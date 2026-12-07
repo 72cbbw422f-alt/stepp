@@ -147,7 +147,7 @@ struct ContentView: View {
                     .padding(.horizontal, 18)
                     // The navigation bar is intentionally hidden, so reserve the
                     // status-bar safe area explicitly for the dashboard header.
-                    .padding(.top, 56)
+                    .padding(.top, 104)
                     .padding(.bottom, 104)
                     .frame(maxWidth: .infinity)
                 }
