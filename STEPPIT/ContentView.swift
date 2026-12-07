@@ -7,6 +7,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab = 0
     @State private var showingGoalEditor = false
+    @State private var waveShift = false
 
     private var progress: Double {
         guard dailyStepGoal.wrappedValue > 0 else { return 0 }
@@ -98,14 +99,14 @@ struct ContentView: View {
                             )
                         }
                     }
-                        .frame(width: geometry.size.width, height: geometry.size.height * 0.78, alignment: .top)
+                        .frame(width: geometry.size.width, height: geometry.size.height * 0.92, alignment: .top)
                         .clipped()
                         .overlay {
                             LinearGradient(
                                 stops: [
-                                    .init(color: .black.opacity(0.10), location: 0),
-                                    .init(color: .black.opacity(0.08), location: 0.42),
-                                    .init(color: SteppitTheme.background.opacity(0.72), location: 0.78),
+                                     .init(color: .black.opacity(0.24), location: 0),
+                                    .init(color: .black.opacity(0.08), location: 0.34),
+                                    .init(color: SteppitTheme.background.opacity(0.82), location: 0.72),
                                     .init(color: SteppitTheme.background, location: 1)
                                 ],
                                 startPoint: .top,
@@ -139,7 +140,7 @@ struct ContentView: View {
                         }
                         .padding(.horizontal, 18)
                         .padding(.top, 8)
-                        .padding(.bottom, 28)
+                        .padding(.bottom, 104)
                         .frame(minHeight: geometry.size.height, alignment: .top)
                         .frame(maxWidth: .infinity)
                     }
@@ -251,8 +252,9 @@ struct ContentView: View {
                     )
                     .frame(width: 224, height: 224)
                     .rotationEffect(.degrees(-90))
-                    .shadow(color: SteppitTheme.orange.opacity(0.95), radius: 13)
-                    .shadow(color: SteppitTheme.orange.opacity(0.45), radius: 25)
+                    .shadow(color: SteppitTheme.orange, radius: 16)
+                    .shadow(color: SteppitTheme.orange.opacity(0.72), radius: 30)
+                    .shadow(color: Color(red: 1, green: 0.72, blue: 0.28).opacity(0.32), radius: 42)
 
                 VStack(spacing: 5) {
                     Image(systemName: "shoeprints.fill")
@@ -298,15 +300,21 @@ struct ContentView: View {
                     )
                 EnergyWave()
                     .stroke(SteppitTheme.amber.opacity(0.95), lineWidth: 1.8)
-                    .shadow(color: SteppitTheme.orange.opacity(0.9), radius: 9)
+                    .shadow(color: SteppitTheme.orange.opacity(0.95), radius: 12)
+                    .offset(x: waveShift ? 7 : -7)
                 EnergyWave()
-                    .stroke(Color(red: 1, green: 0.72, blue: 0.28).opacity(0.6), lineWidth: 1)
+                    .stroke(Color(red: 1, green: 0.72, blue: 0.28).opacity(0.68), lineWidth: 1)
                     .scaleEffect(x: 1, y: 0.72)
-                    .offset(y: 12)
+                    .offset(x: waveShift ? -9 : 9, y: 12)
             }
             .frame(height: 82)
             .padding(.horizontal, -10)
             .padding(.top, -2)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 5).repeatForever(autoreverses: true)) {
+                    waveShift = true
+                }
+            }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
