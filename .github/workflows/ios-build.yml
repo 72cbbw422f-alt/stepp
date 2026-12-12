@@ -70,7 +70,14 @@ jobs:
           test "$WIDGET_BUNDLE_ID" = "se.steppit.ios.widget"
           /usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$WIDGET/Info.plist" | grep -q "com.apple.widgetkit-extension"
 
-          echo "Validated unsigned IPA: $BUNDLE_ID with widget $WIDGET_BUNDLE_ID"
+          # Both targets must declare the exact same App Group so the widget
+          # can read the snapshot written by the containing app after signing.
+          APP_GROUP=$(/usr/libexec/PlistBuddy -c "Print :com.apple.security.application-groups:0" STEPPIT/STEPPIT.entitlements)
+          WIDGET_GROUP=$(/usr/libexec/PlistBuddy -c "Print :com.apple.security.application-groups:0" STEPPITWidget/STEPPITWidget.entitlements)
+          test "$APP_GROUP" = "group.se.steppit.shared"
+          test "$WIDGET_GROUP" = "$APP_GROUP"
+
+          echo "Validated unsigned IPA: $BUNDLE_ID with widget $WIDGET_BUNDLE_ID and App Group $APP_GROUP"
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
