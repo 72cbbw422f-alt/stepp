@@ -16,6 +16,7 @@ A focused, premium step-counting app for iPhone, with Apple Watch support planne
 - History: 30 calendar days, daily totals, average steps, best day, goal days, goal completion rate, longest goal streak, and a horizontally scrollable chart.
 - Trends: rolling seven-day average, comparison of the latest seven completed days with the previous seven completed days, and weekday averages across the available 30-day window.
 - Goals: editable daily step target from 1,000 to 30,000 in 500-step increments, persisted on device.
+- Home Screen widget: small and medium WidgetKit variants showing today's steps, goal progress, and remaining steps. The app publishes a snapshot through the shared App Group `group.se.steppit.shared`.
 - Accessibility: VoiceOver labels for the main progress ring and metric/stat cards.
 - Data interpretation: missing HealthKit buckets are represented as zero recorded steps; this must not be interpreted as proof of inactivity. HealthKit does not disclose read-permission status to the app, so a successful authorization request alone cannot confirm that read access was granted.
 
@@ -24,7 +25,9 @@ A focused, premium step-counting app for iPhone, with Apple Watch support planne
 - The workflow packages the device app as an **unsigned IPA** named `STEPPIT-unsigned.ipa` and uploads it as the `STEPPIT-unsigned-IPA` workflow artifact.
 - Download the artifact from the successful GitHub Actions run (Artifacts section).
 - Sign the unsigned IPA with **FlareStore** before installing it on an iPhone. The workflow does not sign the app or create provisioning profiles.
-- A successful CI build verifies compilation and packaging, not HealthKit behavior on a physical iPhone. HealthKit must be tested on-device with the user's own Apple Health data and permissions.
+- **Widget signing requirement:** FlareStore must sign both `STEPPIT.app` and the embedded `STEPPITWidget.appex`, preserving the App Group entitlement `group.se.steppit.shared` on **both** targets. If the signer removes this entitlement from either target, the widget cannot read the step/goal snapshot and will show its "Ingen synk ännu" fallback. Do not sign only the containing app while leaving the extension unsigned.
+- After installation, open STEPPIT once and allow HealthKit to finish its first refresh; then add the STEPPIT widget to the Home Screen. Widget timelines refresh periodically and are also reloaded when the app publishes new values.
+- A successful CI build verifies compilation and packaging, not HealthKit behavior or post-signing App Group access on a physical iPhone. HealthKit must be tested on-device with the user's own Apple Health data and permissions.
 
 ## Build setup
 The repository includes an XcodeGen project specification. With Xcode and XcodeGen installed, run:
