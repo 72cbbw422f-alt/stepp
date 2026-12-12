@@ -91,7 +91,7 @@ struct SteppitWidgetView: View {
                     .stroke(orange, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 1) {
-                    Text("\(Int(entry.progress * 100))%")
+                    Text(entry.hasSharedSnapshot ? "\(Int(entry.progress * 100))%" : "—")
                         .font(.system(size: 22, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.white)
@@ -103,10 +103,10 @@ struct SteppitWidgetView: View {
             }
             .frame(maxWidth: .infinity)
             Spacer(minLength: 0)
-            Text(entry.steps.formatted() + " steg")
+            Text(entry.hasSharedSnapshot ? entry.steps.formatted() + " steg" : "Ingen synk ännu")
                 .font(.system(size: 12, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
-            Text(entry.remaining == 0 ? "Mål uppnått!" : "\(entry.remaining.formatted()) kvar")
+            Text(entry.hasSharedSnapshot ? (entry.remaining == 0 ? "Mål uppnått!" : "\(entry.remaining.formatted()) kvar") : "Öppna STEPPIT")
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(orange)
         }
