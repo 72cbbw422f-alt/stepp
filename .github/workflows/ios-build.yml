@@ -60,7 +60,17 @@ jobs:
           BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
           test "$BUNDLE_ID" = "se.steppit.ios"
           /usr/libexec/PlistBuddy -c "Print :NSHealthShareUsageDescription" "$APP/Info.plist"
-          echo "Validated unsigned IPA: $BUNDLE_ID"
+
+          # A widget build is not considered complete unless the extension is
+          # physically embedded in the exported app bundle.
+          WIDGET="$APP/PlugIns/STEPPITWidget.appex"
+          test -d "$WIDGET"
+          test -s "$WIDGET/STEPPITWidget"
+          WIDGET_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$WIDGET/Info.plist")
+          test "$WIDGET_BUNDLE_ID" = "se.steppit.ios.widget"
+          /usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$WIDGET/Info.plist" | grep -q "com.apple.widgetkit-extension"
+
+          echo "Validated unsigned IPA: $BUNDLE_ID with widget $WIDGET_BUNDLE_ID"
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
