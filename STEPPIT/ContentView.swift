@@ -84,6 +84,16 @@ struct ContentView: View {
         Self.cachedSunsetBackground
     }
 
+    // Read the hosting window's real top inset. A TabView child can report
+    // zero from GeometryReader even while the status bar overlays its content.
+    private var windowTopSafeAreaInset: CGFloat {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+            .first(where: { $0.isKeyWindow })?
+            .safeAreaInsets.top ?? 0
+    }
+
     private var dashboard: some View {
         GeometryReader { geometry in
             ZStack {
@@ -114,7 +124,7 @@ struct ContentView: View {
                         }
                     }
                     .padding(.horizontal, 18)
-                    .padding(.top, max(geometry.safeAreaInsets.top, 0) + 10)
+                    .padding(.top, max(geometry.safeAreaInsets.top, windowTopSafeAreaInset) + 10)
                     .padding(.bottom, 104)
                     .frame(maxWidth: .infinity)
                 }
