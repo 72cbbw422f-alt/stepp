@@ -593,34 +593,303 @@ private struct MetricTile: View {
 }
 
 struct GoalEditorView: View {
+    @EnvironmentObject private var healthStore: StepHealthStore
     @Environment(\.dailyStepGoal) private var dailyStepGoal
-    @Environment(\.dismiss) private var dismiss
-    @State private var draftGoal = 10_000
+    @State private var draftGoal = 8_000
+
+    private var todaySteps: Int {
+        Int(healthStore.todaySteps.rounded())
+    }
+
+    private var progress: Double {
+        guard dailyStepGoal.wrappedValue > 0 else { return 0 }
+        return min(Double(todaySteps) / Double(dailyStepGoal.wrappedValue), 1)
+    }
+
+    private var remaining: Int {
+        max(0, dailyStepGoal.wrappedValue - todaySteps)
+    }
+
+    private static let goalBackground: Image? = {
+        guard let url = Bundle.main.url(forResource: "SunsetEnergy", withExtension: "jpg"),
+              let image = UIImage(contentsOfFile: url.path) else { return nil }
+        return Image(uiImage: image)
+    }()
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Ditt dagliga mål") {
-                    Stepper(value: $draftGoal, in: 1_000...30_000, step: 500) {
-                        Text(draftGoal.formatted() + " steg").font(.title3.weight(.semibold))
+        ZStack {
+            SteppitTheme.background.ignoresSafeArea()
+            if let background = Self.goalBackground {
+                background
+                    .resizable()
+                    .scaledToFill()
+                    .ignoresSafeArea()
+                    .overlay {
+                        LinearGradient(
+                            stops: [
+                                .init(color: .black.opacity(0.38), location: 0),
+                                .init(color: .black.opacity(0.52), location: 0.48),
+                                .init(color: SteppitTheme.background.opacity(0.97), location: 1)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .ignoresSafeArea()
+                    }
+            }
+
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 20) {
+                    pageHeader
+                    goalProgressCard
+                    goalEditorCard
+                    dailyTargetWidget
+                    motivationCard
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
+                .padding(.bottom, 115)
+            }
+        }
+        .onAppear { draftGoal = dailyStepGoal.wrappedValue }
+        .onChange(of: dailyStepGoal.wrappedValue) { _, value in draftGoal = value }
+        .preferredColorScheme(.dark)
+    }
+
+    private var pageHeader: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("DITT DAGLIGA MÅL")
+                        .font(.system(size: 11, weight: .bold))
+                        .tracking(1.5)
+                        .foregroundStyle(SteppitTheme.amber)
+                    Text("Sikta framåt.")
+                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                }
+                Spacer()
+                Image(systemName: "target")
+                    .font(.system(size: 25, weight: .semibold))
+                    .foregroundStyle(SteppitTheme.amber)
+                    .frame(width: 54, height: 54)
+                    .background(.black.opacity(0.24), in: Circle())
+                    .overlay(Circle().stroke(SteppitTheme.amber.opacity(0.35), lineWidth: 1))
+            }
+            Text("Små steg varje dag blir stora framsteg.")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.white.opacity(0.72))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 8)
+    }
+
+    private var goalProgressCard: some View {
+        VStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .stroke(.white.opacity(0.13), lineWidth: 13)
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(
+                        AngularGradient(
+                            colors: [SteppitTheme.amber, SteppitTheme.orange, Color(red: 1, green: 0.82, blue: 0.42)],
+                            center: .center
+                        ),
+                        style: StrokeStyle(lineWidth: 13, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(-90))
+                    .shadow(color: SteppitTheme.orange.opacity(0.65), radius: 12)
+                VStack(spacing: 4) {
+                    Image(systemName: remaining == 0 ? "checkmark.seal.fill" : "shoeprints.fill")
+                        .font(.system(size: 25, weight: .semibold))
+                        .foregroundStyle(SteppitTheme.amber)
+                    Text("\(Int(progress * 100)) %")
+                        .font(.system(size: 36, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(.white)
+                    Text("AV DAGENS MÅL")
+                        .font(.system(size: 9, weight: .bold))
+                        .tracking(1.2)
+                        .foregroundStyle(.white.opacity(0.62))
+                }
+            }
+            .frame(width: 190, height: 190)
+            .padding(.top, 5)
+
+            VStack(spacing: 4) {
+                Text(remaining == 0 ? "Målet är uppnått!" : remaining.formatted() + " steg kvar")
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .contentTransition(.numericText())
+                Text("\(todaySteps.formatted()) av \(dailyStepGoal.wrappedValue.formatted()) steg")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.72))
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 22)
+        .background(.ultraThinMaterial.opacity(0.72), in: RoundedRectangle(cornerRadius: 28))
+        .overlay(RoundedRectangle(cornerRadius: 28).stroke(.white.opacity(0.16), lineWidth: 1))
+        .shadow(color: .black.opacity(0.25), radius: 22, y: 12)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Dagens mål")
+        .accessibilityValue("\(todaySteps) av \(dailyStepGoal.wrappedValue) steg, \(Int(progress * 100)) procent. \(remaining) steg kvar.")
+    }
+
+    private var goalEditorCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Ditt stegmål")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(.white)
+                    Text("Anpassa nivån efter din vardag")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(SteppitTheme.mutedText)
+                }
+                Spacer()
+                Text(draftGoal.formatted())
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(SteppitTheme.amber)
+            }
+
+            HStack(spacing: 12) {
+                goalAdjustButton(symbol: "minus", enabled: draftGoal > 1_000) {
+                    draftGoal = max(1_000, draftGoal - 500)
+                }
+                VStack(spacing: 3) {
+                    Text("STEG PER DAG")
+                        .font(.system(size: 9, weight: .bold))
+                        .tracking(1)
+                        .foregroundStyle(SteppitTheme.mutedText)
+                    Text("500-stegsintervall")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.72))
+                }
+                .frame(maxWidth: .infinity)
+                goalAdjustButton(symbol: "plus", enabled: draftGoal < 30_000) {
+                    draftGoal = min(30_000, draftGoal + 500)
+                }
+            }
+
+            Button {
+                dailyStepGoal.wrappedValue = draftGoal
+            } label: {
+                HStack {
+                    Image(systemName: "checkmark.circle.fill")
+                    Text(draftGoal == dailyStepGoal.wrappedValue ? "Målet är sparat" : "Spara nytt mål")
+                    Spacer()
+                    if draftGoal != dailyStepGoal.wrappedValue {
+                        Image(systemName: "arrow.right")
                     }
                 }
-                Section {
-                    Text("Välj ett mål som passar din vardag. Du kan ändra det när som helst.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.black.opacity(0.88))
+                .padding(.horizontal, 17)
+                .padding(.vertical, 14)
+                .background(SteppitTheme.warmGradient, in: Capsule())
             }
-            .navigationTitle("Stegmål")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Avbryt") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Spara") { dailyStepGoal.wrappedValue = draftGoal; dismiss() }
-                }
-            }
-            .onAppear { draftGoal = dailyStepGoal.wrappedValue }
+            .disabled(draftGoal == dailyStepGoal.wrappedValue)
+            .opacity(draftGoal == dailyStepGoal.wrappedValue ? 0.65 : 1)
         }
-        .tint(SteppitTheme.amber)
+        .padding(18)
+        .background(SteppitTheme.surface.opacity(0.92), in: RoundedRectangle(cornerRadius: 23))
+        .overlay(RoundedRectangle(cornerRadius: 23).stroke(SteppitTheme.hairline, lineWidth: 1))
+    }
+
+    private func goalAdjustButton(symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(enabled ? SteppitTheme.amber : SteppitTheme.mutedText)
+                .frame(width: 52, height: 48)
+                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 15))
+                .overlay(RoundedRectangle(cornerRadius: 15).stroke(.white.opacity(0.08), lineWidth: 1))
+        }
+        .disabled(!enabled)
+        .accessibilityLabel(symbol == "plus" ? "Öka stegmålet med 500" : "Minska stegmålet med 500")
+    }
+
+    private var dailyTargetWidget: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("DAGENS MÅLWIDGET", systemImage: "sparkles")
+                    .font(.system(size: 10, weight: .bold))
+                    .tracking(0.8)
+                    .foregroundStyle(SteppitTheme.amber)
+                Spacer()
+                Text("LIVE")
+                    .font(.system(size: 9, weight: .heavy))
+                    .tracking(1)
+                    .foregroundStyle(SteppitTheme.amber)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(SteppitTheme.amber.opacity(0.12), in: Capsule())
+            }
+            HStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 17)
+                        .fill(SteppitTheme.orange.opacity(0.16))
+                        .frame(width: 58, height: 58)
+                    Image(systemName: remaining == 0 ? "trophy.fill" : "figure.walk")
+                        .font(.system(size: 25, weight: .semibold))
+                        .foregroundStyle(SteppitTheme.amber)
+                }
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(remaining == 0 ? "Du klarade det!" : "Nästa delmål")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.white)
+                    Text(remaining == 0 ? "Dags att njuta av vinsten." : "Nå \(min(remaining, 1_000).formatted()) steg till.")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(SteppitTheme.mutedText)
+                }
+                Spacer(minLength: 0)
+                Text("\(Int(progress * 100))%")
+                    .font(.system(size: 19, weight: .bold, design: .rounded))
+                    .foregroundStyle(SteppitTheme.amber)
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.10))
+                    Capsule()
+                        .fill(SteppitTheme.warmGradient)
+                        .frame(width: proxy.size.width * progress)
+                }
+            }
+            .frame(height: 8)
+            HStack {
+                Text("0")
+                Spacer()
+                Text("\(dailyStepGoal.wrappedValue.formatted()) steg")
+            }
+            .font(.system(size: 9, weight: .medium, design: .rounded))
+            .foregroundStyle(SteppitTheme.mutedText)
+        }
+        .padding(17)
+        .background(.black.opacity(0.42), in: RoundedRectangle(cornerRadius: 22))
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(SteppitTheme.amber.opacity(0.24), lineWidth: 1))
+    }
+
+    private var motivationCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "sun.max.fill")
+                .font(.system(size: 21))
+                .foregroundStyle(SteppitTheme.amber)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(remaining == 0 ? "Starkt jobbat!" : "Hitta din rytm")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.white)
+                Text(remaining == 0 ? "Du har nått dagens stegmål." : "Varje promenad räknas. En bit i taget.")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(SteppitTheme.mutedText)
+            }
+            Spacer()
+        }
+        .padding(16)
+        .background(SteppitTheme.surface.opacity(0.88), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(SteppitTheme.hairline, lineWidth: 1))
     }
 }
 
