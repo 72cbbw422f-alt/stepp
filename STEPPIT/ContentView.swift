@@ -616,6 +616,16 @@ struct GoalEditorView: View {
         return Image(uiImage: image)
     }()
 
+    // TabView content can extend beneath the status bar on some iPhone layouts.
+    // Use the hosting window's actual safe-area inset, as on the dashboard.
+    private var windowTopSafeAreaInset: CGFloat {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+            .first(where: { $0.isKeyWindow })?
+            .safeAreaInsets.top ?? 0
+    }
+
     var body: some View {
         ZStack {
             SteppitTheme.background.ignoresSafeArea()
@@ -647,7 +657,7 @@ struct GoalEditorView: View {
                     motivationCard
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 14)
+                .padding(.top, max(windowTopSafeAreaInset, 0) + 10)
                 .padding(.bottom, 115)
             }
         }
