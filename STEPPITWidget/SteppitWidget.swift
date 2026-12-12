@@ -7,6 +7,7 @@ struct SteppitWidgetEntry: TimelineEntry {
     let date: Date
     let steps: Int
     let goal: Int
+    let hasSharedSnapshot: Bool
 
     var progress: Double {
         guard goal > 0 else { return 0 }
@@ -18,7 +19,7 @@ struct SteppitWidgetEntry: TimelineEntry {
 
 struct SteppitWidgetProvider: TimelineProvider {
     func placeholder(in context: Context) -> SteppitWidgetEntry {
-        SteppitWidgetEntry(date: .now, steps: 4_902, goal: 8_000)
+        SteppitWidgetEntry(date: .now, steps: 4_902, goal: 8_000, hasSharedSnapshot: true)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (SteppitWidgetEntry) -> Void) {
@@ -33,9 +34,16 @@ struct SteppitWidgetProvider: TimelineProvider {
 
     private func loadEntry() -> SteppitWidgetEntry {
         let defaults = UserDefaults(suiteName: sharedSuite)
+        let hasGoal = defaults?.object(forKey: "widgetGoal") != nil
+        let hasSteps = defaults?.object(forKey: "widgetSteps") != nil
         let goal = max(1_000, defaults?.integer(forKey: "widgetGoal") ?? 8_000)
         let steps = max(0, defaults?.integer(forKey: "widgetSteps") ?? 0)
-        return SteppitWidgetEntry(date: .now, steps: steps, goal: goal)
+        return SteppitWidgetEntry(
+            date: .now,
+            steps: steps,
+            goal: goal,
+            hasSharedSnapshot: hasGoal && hasSteps
+        )
     }
 }
 
@@ -134,15 +142,17 @@ struct SteppitWidgetView: View {
                         .tracking(1.2)
                         .foregroundStyle(.white.opacity(0.8))
                 }
-                Text(entry.steps.formatted())
+                Text(entry.hasSharedSnapshot ? entry.steps.formatted() : "Inväntar synk")
                     .font(.system(size: 27, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(.white)
-                Text("av \(entry.goal.formatted()) steg")
+                Text(entry.hasSharedSnapshot ? "av \(entry.goal.formatted()) steg" : "Öppna appen för att synka")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.white.opacity(0.65))
                 Spacer(minLength: 0)
-                Text(entry.remaining == 0 ? "Dagens mål uppnått!" : "\(entry.remaining.formatted()) steg kvar")
+                Text(entry.hasSharedSnapshot
+                     ? (entry.remaining == 0 ? "Dagens mål uppnått!" : "\(entry.remaining.formatted()) steg kvar")
+                     : "Kontrollera App Group-signering")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(orange)
             }
