@@ -8,6 +8,7 @@ struct SteppitWidgetEntry: TimelineEntry {
     let steps: Int
     let goal: Int
     let hasSharedSnapshot: Bool
+    let sharedContainerAvailable: Bool
 
     var progress: Double {
         guard goal > 0 else { return 0 }
@@ -19,7 +20,7 @@ struct SteppitWidgetEntry: TimelineEntry {
 
 struct SteppitWidgetProvider: TimelineProvider {
     func placeholder(in context: Context) -> SteppitWidgetEntry {
-        SteppitWidgetEntry(date: .now, steps: 4_902, goal: 8_000, hasSharedSnapshot: true)
+        SteppitWidgetEntry(date: .now, steps: 4_902, goal: 8_000, hasSharedSnapshot: true, sharedContainerAvailable: true)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (SteppitWidgetEntry) -> Void) {
@@ -33,7 +34,10 @@ struct SteppitWidgetProvider: TimelineProvider {
     }
 
     private func loadEntry() -> SteppitWidgetEntry {
-        let defaults = UserDefaults(suiteName: sharedSuite)
+        let containerAvailable = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: sharedSuite
+        ) != nil
+        let defaults = containerAvailable ? UserDefaults(suiteName: sharedSuite) : nil
         let hasGoal = defaults?.object(forKey: "widgetGoal") != nil
         let hasSteps = defaults?.object(forKey: "widgetSteps") != nil
         let goal = max(1_000, defaults?.integer(forKey: "widgetGoal") ?? 8_000)
@@ -42,7 +46,8 @@ struct SteppitWidgetProvider: TimelineProvider {
             date: .now,
             steps: steps,
             goal: goal,
-            hasSharedSnapshot: hasGoal && hasSteps
+            hasSharedSnapshot: containerAvailable && hasGoal && hasSteps,
+            sharedContainerAvailable: containerAvailable
         )
     }
 }
@@ -103,10 +108,10 @@ struct SteppitWidgetView: View {
             }
             .frame(maxWidth: .infinity)
             Spacer(minLength: 0)
-            Text(entry.hasSharedSnapshot ? entry.steps.formatted() + " steg" : "Ingen synk ännu")
+            Text(entry.hasSharedSnapshot ? entry.steps.formatted() + " steg" : (entry.sharedContainerAvailable ? "Ingen synk ännu" : "App Group saknas"))
                 .font(.system(size: 12, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
-            Text(entry.hasSharedSnapshot ? (entry.remaining == 0 ? "Mål uppnått!" : "\(entry.remaining.formatted()) kvar") : "Öppna STEPPIT")
+            Text(entry.hasSharedSnapshot ? (entry.remaining == 0 ? "Mål uppnått!" : "\(entry.remaining.formatted()) kvar") : (entry.sharedContainerAvailable ? "Öppna STEPPIT" : "Kontrollera signering"))
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(orange)
         }
@@ -122,7 +127,7 @@ struct SteppitWidgetView: View {
                     .stroke(orange, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 1) {
-                    Text("\(Int(entry.progress * 100))%")
+                    Text(entry.hasSharedSnapshot ? "\(Int(entry.progress * 100))%" : "—")
                         .font(.system(size: 24, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.white)
@@ -152,7 +157,7 @@ struct SteppitWidgetView: View {
                 Spacer(minLength: 0)
                 Text(entry.hasSharedSnapshot
                      ? (entry.remaining == 0 ? "Dagens mål uppnått!" : "\(entry.remaining.formatted()) steg kvar")
-                     : "Kontrollera App Group-signering")
+                     : (entry.sharedContainerAvailable ? "Öppna appen för synk" : "App Group saknas – kontrollera signering"))
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(orange)
             }
