@@ -6,7 +6,6 @@ struct ContentView: View {
     @Environment(\.dailyStepGoal) private var dailyStepGoal
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab = 0
-    @State private var showingGoalEditor = false
 
     private var progress: Double {
         guard dailyStepGoal.wrappedValue > 0 else { return 0 }
@@ -171,7 +170,11 @@ struct ContentView: View {
                     .foregroundStyle(.white)
             }
             Spacer()
-            Button { showingGoalEditor = true } label: {
+            Button {
+                withAnimation(.easeInOut(duration: 0.22)) {
+                    selectedTab = 2
+                }
+            } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(.white.opacity(0.9))
@@ -179,10 +182,7 @@ struct ContentView: View {
                     .background(.white.opacity(0.08), in: Circle())
                     .overlay(Circle().stroke(.white.opacity(0.08), lineWidth: 1))
             }
-            .accessibilityLabel("Inställningar för stegmål")
-            .sheet(isPresented: $showingGoalEditor) {
-                GoalEditorView().presentationDetents([.medium])
-            }
+            .accessibilityLabel("Öppna målsidan")
         }
         .padding(.top, 4)
     }
