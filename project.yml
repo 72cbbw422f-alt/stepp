@@ -39,14 +39,13 @@ targets:
     platform: iOS
     sources:
       - path: STEPPITWidget
-    info:
-      path: STEPPITWidget/Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: se.steppit.ios.widget
         PRODUCT_NAME: STEPPITWidget
         CODE_SIGN_ENTITLEMENTS: STEPPITWidget/STEPPITWidget.entitlements
-        GENERATE_INFOPLIST_FILE: YES
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: STEPPITWidget/Info.plist
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         CODE_SIGN_STYLE: Automatic
