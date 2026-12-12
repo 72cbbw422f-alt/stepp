@@ -20,6 +20,11 @@ targets:
     platform: iOS
     sources:
       - path: STEPPIT
+        excludes:
+          - STEPPITWidget
+    dependencies:
+      - target: STEPPITWidget
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: se.steppit.ios
@@ -28,4 +33,20 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         SWIFT_EMIT_LOC_STRINGS: YES
+        TARGETED_DEVICE_FAMILY: "1"
+  STEPPITWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: STEPPITWidget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: se.steppit.ios.widget
+        PRODUCT_NAME: STEPPITWidget
+        CODE_SIGN_ENTITLEMENTS: STEPPITWidget/STEPPITWidget.entitlements
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1"
